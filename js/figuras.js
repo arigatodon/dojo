@@ -421,6 +421,8 @@ const MAPA_FIGURA = {
   /* core */
   abdominal:'crunch', bicicleta:'crunch', escalador:'mountain',
   legraise:'legraise', twist:'twist', superman:'superman', birddog:'birddog',
+  tijera:'legraise', crunch_rodillas:'crunch', toque_talones:'crunch', estrella:'legraise', abrazo:'crunch', crunch_lateral:'sideleg',
+  flexion_cobra:'pushup', flexion_lateral:'pushup', flexion_corta:'pushup', flexion_negativa:'pushup', flexion_codo:'pushup', plancha_toque:'mountain',
   /* marcial */
   patada:'kick', patada_lateral:'kick', patada_atras:'kick', patada_hacha:'kick',
   roundhouse:'roundhouse', rodillazo:'kneestrike',

@@ -75,18 +75,18 @@ function cambiarNivel(k){
 }
 
 /* Figura que ilustra cada clase en su tarjeta, y resumen (técnicas y pausas de agua) */
-const FIGURA_TARJETA = {completa:'patada', express:'jumping', sorprende:'burpee',
+const FIGURA_TARJETA = {completa:'patada', express:'jumping', suelo:'flexion', sorprende:'burpee',
   karate:'puno', karate_kumite:'patada_lateral', karate_cuerpo:'flexion', muaythai:'rodillazo', taekwondo:'roundhouse', kenjutsu:'espada'};
 function resumenRutina(r){
   if(r.generar) return 'Al azar · 1 pausa';
-  const pasos = construirTimeline(itemsDeRutina(r));
+  const pasos = construirTimeline(itemsDeRutina(r), null, r);
   const n = pasos.filter(p=>p.tipo==='ejercicio').length, d = pasos.filter(p=>p.tipo==='descanso').length;
   return `${n} técnicas · ` + (d ? `${d} pausa${d>1?'s':''}` : 'sin pausa');
 }
 /* Duración real de la clase en el nivel elegido (se calcula de la línea de tiempo) */
 function duracionRutina(r){
   if(r.generar) return r.dur || '';
-  const seg = construirTimeline(itemsDeRutina(r)).reduce((a,p)=>a+p.dur,0);
+  const seg = construirTimeline(itemsDeRutina(r), null, r).reduce((a,p)=>a+p.dur,0);
   return `≈ ${Math.round(seg/60)} min`;
 }
 
@@ -160,10 +160,21 @@ function construirCues(p){
     for(let t=8; t<p.dur-3; t+=1.5+Math.random()*3.5) cues.push({at:t, txt:'¡Ya!'});
     return cues;
   }
+  if(p.tipo==='ejercicio' && p.ciclo){              // ejercicio contado: el sensei marca el ritmo y lleva la cuenta
+    const c=p.ciclo, n=p.reps, ej=p.ej, DECENAS={10:'diez',20:'veinte',30:'treinta',40:'cuarenta',50:'cincuenta',60:'sesenta'};
+    cues.push({at:2, txt:`${n} repeticiones. Sigue mi ritmo`});
+    ej.instrucciones.slice(0,3).forEach((t,k)=>cues.push({at:c*2.5*(k+1), txt:t}));     // detalles antes de la primera decena
+    for(let k=10; k<n; k+=10){
+      cues.push({at:c*k, txt:'Van '+(DECENAS[k]||k)+(k*2===n?'. Mitad':'')});
+      if(k+5<n-5) cues.push({at:c*(k+5), txt: k===10 ? ej.respiracion : eligeFrase(FRASES.animo)});
+    }
+    if(n>=15) cues.push({at:c*(n-5), txt:'Quedan cinco, no aflojes'});
+    return cues.filter(q=>q.at<p.dur-1).sort((a,b)=>a.at-b.at);
+  }
   if(p.tipo==='ejercicio'){
     const ej=p.ej, dur=p.dur;
     let base = [];
-    base.push(ej.tipo==='reps' ? `${p.reps||ej.reps} repeticiones${ej.pesas?', con pesas':''}` : 'Mantén el ritmo');
+    base.push(p.reps ? `${p.reps} repeticiones${ej.pesas?', con pesas':''}` : 'Mantén el ritmo');
     if(p.modo && MODOS[p.modo]) base.push(MODOS[p.modo].cue);      // despacio / velocidad / kime
     if(ej.espacio) base.push('Asegúrate de tener unos dos metros libres al frente');
     ej.instrucciones.forEach(t=>base.push(t));      // los detalles, leídos uno a uno
@@ -196,9 +207,14 @@ if(typeof Dojo3D!=='undefined'){                    // claves de versiones anter
 let hudMinimo = localStorage.getItem('dojo_hud')==='min';
 
 /* Pinta la figura del paso actual: 3D si hay WebGL, si no SVG de respaldo */
-function pintarFigura(arquetipo, arte, tempo){
+function pintarFigura(arquetipo, arte, tempo, p){
   const fig = document.getElementById('figura');
-  if(usar3D){ fig.classList.remove('svg2d'); Dojo3D.setTempo(tempo||1); Dojo3D.setEjercicio(arquetipo, arte); }
+  if(usar3D){
+    fig.classList.remove('svg2d');
+    const izq = !!(p && p.izq);                      // lado izquierdo: variante espejo si el movimiento la tiene
+    if(p && p.ciclo) tempo = p.ciclo / Dojo3D.ciclo(izq ? arquetipo+'_izq' : arquetipo, arte);   // una repetición del personaje = una de la cuenta
+    Dojo3D.setTempo(tempo||1); Dojo3D.setEjercicio(arquetipo, arte, izq);
+  }
   else { fig.classList.add('svg2d'); fig.innerHTML = figuraSVG(arquetipo); }
 }
 
@@ -206,13 +222,14 @@ function pintarFigura(arquetipo, arte, tempo){
    (Kihon, Kata, Core · serie 2/2…) y se muestra en el HUD para saber dónde estás */
 function itemsDeRutina(r, nivel){
   nivel = nivel || nivelActual;
-  const item = (s, bloque) => { const {id,modo} = partirId(s); return {id, modo, bloque}; };
+  const item = (s, bloque, seg) => { const {id,modo} = partirId(s); return {id, modo, bloque, seg:seg||null}; };
   if(r.bloques && !r.generar){
     const out=[];
     r.bloques.forEach(b=>{
       if(!bloqueActivo(b, nivel)) return;
       const n = repsBloque(b, nivel);
-      for(let k=0;k<n;k++) b.ids.forEach(s=>out.push(item(s, (b.titulo||'')+(n>1?` · serie ${k+1}/${n}`:''))));
+      const seg = b.seg!==undefined ? b.seg : r.seg;               // bloque (o rutina) por tiempo
+      for(let k=0;k<n;k++) b.ids.forEach(s=>out.push(item(s, (b.titulo||'')+(n>1?` · serie ${k+1}/${n}`:''), seg)));
     });
     return out;
   }
@@ -258,19 +275,30 @@ function nombrePaso(p){
   const M = p.modo && MODOS[p.modo];
   return p.ej.nombre + (M ? ' · '+M.suf : '') + (p.suf ? ' · '+p.suf : '');
 }
-function etiquetaPaso(p){ return p.ej.tipo==='reps' ? `${p.reps} repeticiones` : `${p.dur}s`; }
+function etiquetaPaso(p){ return p.reps ? `${p.reps} repeticiones` : `${p.dur}s`; }
 
-function construirTimeline(items, nivel){
-  const N = NIVELES[nivel||nivelActual], R = N.ritmo;
-  // dosis de cada ítem según nivel y modo: duración, repeticiones y tempo del personaje
+const LADOS = {der:'Lado derecho', izq:'Lado izquierdo'};
+function construirTimeline(items, nivel, rutina){
+  nivel = nivel||nivelActual;
+  const N = NIVELES[nivel], R = Object.assign({}, N.ritmo);
+  if(rutina && rutina.cambio) R.cambio = (typeof rutina.cambio==='object' ? rutina.cambio[nivel] : rutina.cambio) || R.cambio;
+  // dosis de cada ítem según nivel y modo: duración, repeticiones y tempo del personaje.
+  //  · ejercicio contado (ej.ciclo): siempre sus repeticiones; el nivel solo cambia el ritmo
+  //  · ítem por tiempo (it.seg): esos segundos en cualquier nivel, sin contar repeticiones
   const lista = items.map(it=>{
     const ej = POR_ID[it.id]; if(!ej) return null;
     const M = (it.modo && MODOS[it.modo]) || {reps:1, dur:1, tempo:1};
-    return {it, ej, dur:redondeaDur(ej.duracion, N.dur*M.dur),
-            reps: ej.tipo==='reps' ? redondeaReps(ej.reps, N.reps*M.reps) : null,
-            tempo: N.tempo*M.tempo};
+    const tempo = N.tempo*M.tempo*(ej.tempo||1);
+    const lados = !ej.lado ? [null] : LADOS[it.modo] ? [LADOS[it.modo]] : [LADOS.der, LADOS.izq];
+    if(ej.ciclo && ej.tipo==='reps'){
+      const ciclo = ej.ciclo*N.tempo*M.tempo;
+      return {it, ej, lados, tempo, ciclo, reps:ej.reps, dur:Math.round(ej.reps*ciclo)};
+    }
+    if(it.seg) return {it, ej, lados, tempo, reps:null, dur:it.seg};
+    return {it, ej, lados, tempo, dur:redondeaDur(ej.duracion, N.dur*M.dur),
+            reps: ej.tipo==='reps' ? redondeaReps(ej.reps, N.reps*M.reps) : null};
   }).filter(Boolean);
-  const total = lista.reduce((a,x)=>a + x.dur*(x.ej.lado?2:1), 0);
+  const total = lista.reduce((a,x)=>a + x.dur*x.lados.length, 0);
   const pasos = [{tipo:'prep', dur:R.prep, bloque:'Saludo'}];
   let trabajo = 0, desdeDescanso = 0, bloqueAnt = null;
   lista.forEach(x=>{
@@ -283,10 +311,10 @@ function construirTimeline(items, nivel){
         desdeDescanso = 0;
       } else pasos.push({tipo:'cambio', dur:R.cambio, bloque:it.bloque});
     }
-    const lados = ej.lado ? ['Lado derecho','Lado izquierdo'] : [null];
-    lados.forEach((suf,li)=>{
+    x.lados.forEach((suf,li)=>{
       if(li>0) pasos.push({tipo:'cambio', dur:R.cambioLado, bloque:it.bloque, lado:true});
-      pasos.push({tipo:'ejercicio', ej, dur:x.dur, reps:x.reps, tempo:x.tempo, modo:it.modo||null, suf, bloque:it.bloque});
+      pasos.push({tipo:'ejercicio', ej, dur:x.dur, reps:x.reps, tempo:x.tempo, ciclo:x.ciclo||null, izq:suf===LADOS.izq,
+                  modo:it.modo||null, suf, bloque:it.bloque});
       trabajo += x.dur; desdeDescanso += x.dur;
     });
     bloqueAnt = it.bloque;
@@ -300,10 +328,10 @@ function iniciarClase(key){
   taiko();                  // el tambor abre la clase
   // las puertas shoji se cierran, cambia la escena detrás y se abren sobre el dojo
   cerrarShoji(()=>{
-    estado.pasos = construirTimeline(itemsDeRutina(r));
+    estado.pasos = construirTimeline(itemsDeRutina(r), null, r);
     estado.i = 0;
     estado.pausado = false;
-    estado.rutina = {key, nombre:r.nombre, nivel:nivelActual};
+    estado.rutina = {key, nombre:r.nombre, nivel:nivelActual, suelo:!!r.suelo};
     actualizarBotonVoz();
     aplicarHud();
     irA('clase');
@@ -399,7 +427,7 @@ function cargarPaso(i, anunciar){
     const ej = p.ej, cat = CATEGORIAS[ej.categoria];
     chip.textContent = cat.nombre;
     chip.style.display='';
-    pintarFigura(ej.arquetipo, ej.arte, p.tempo);
+    pintarFigura(ej.arquetipo, ej.arte, p.tempo, p);
     nombre.textContent = nombrePaso(p);
     meta.innerHTML = etiquetaPaso(p) + (ej.pesas? ' &nbsp;·&nbsp; 🏋️ con pesas':'') + (ej.espacio? ' &nbsp;·&nbsp; ↔️ necesita espacio':'');
     instr.innerHTML = ej.instrucciones.map(t=>`<li>${t}</li>`).join('');
@@ -411,7 +439,9 @@ function cargarPaso(i, anunciar){
     pintarFigura('respiracion', null, 1);
     nombre.textContent = 'Prepárate';
     meta.textContent = `La clase comienza… · Nivel ${NIVELES[nivelActual].nombre.toLowerCase()}`;
-    instr.innerHTML = '<li>Colócate en tu metro cuadrado</li><li>Ten el agua y las pesas a mano</li><li>Respira y enfoca</li>';
+    instr.innerHTML = (estado.rutina && estado.rutina.suelo)
+      ? '<li>Solo necesitas el suelo: una esterilla o toalla, si tienes</li><li>Deja el agua a mano</li><li>Respira y enfoca</li>'
+      : '<li>Colócate en tu metro cuadrado</li><li>Ten el agua y las pesas a mano</li><li>Respira y enfoca</li>';
     resp.textContent = '🙇 Saludo al dojo: enfoca tu mente.';
     sig.innerHTML = proximo ? `<span>Empezamos con: <b>${proximo}</b></span>` : '';
     cont.classList.add('descanso');
@@ -420,7 +450,8 @@ function cargarPaso(i, anunciar){
     const sigP = estado.pasos[i+1], ej = sigP && sigP.ej;
     chip.textContent = p.lado ? 'Cambia de lado' : 'Siguiente';
     chip.style.display='';
-    pintarFigura('soltar', null, 1);         // se suelta y sacude; la técnica arranca con el «¡ya!»
+    // se suelta y sacude (en las rutinas de suelo descansa sentado: no hay que levantarse); la técnica arranca con el «¡ya!»
+    pintarFigura((estado.rutina && estado.rutina.suelo) ? 'meditacion' : 'soltar', null, 1);
     if(ej){
       nombre.textContent = nombrePaso(sigP);
       meta.innerHTML = 'Colócate · ' + etiquetaPaso(sigP) + (ej.pesas? ' &nbsp;·&nbsp; 🏋️ con pesas':'') + (ej.espacio? ' &nbsp;·&nbsp; ↔️ necesita espacio':'');
@@ -454,6 +485,10 @@ function pintarContador(){
   const p = estado.pasos[estado.i];
   if(p.tipo==='ejercicio' && estado.restante<=3){
     cont.classList.remove('descanso'); cont.classList.add('alerta');
+  }
+  if(p.tipo==='ejercicio' && p.ciclo){               // ejercicio contado: la repetición por la que va el sensei
+    const hecha = Math.min(p.reps, Math.floor((p.dur-estado.restante)/p.ciclo)+1);
+    document.getElementById('meta-ejercicio').textContent = `Repetición ${hecha} de ${p.reps}`;
   }
   document.getElementById('tiempo-total-restante').textContent = formatoTiempo(tiempoRestanteTotal());
   const trazo = document.getElementById('contador-trazo');          // pincelada que se consume con el tiempo del paso

@@ -1031,6 +1031,7 @@ const Dojo3D = (function(){
        cuerpo (0 = tumbado; ~0.37 = plancha con brazos rectos), y = altura del pivote
        de los pies. Los brazos verticales salen con hombro_x = -(π/2 - inc).           */
   function acostado(j, modo){
+    if(modo!=='sentado') tumbado = true;
     if(modo==='arriba'){  j.root.rotation.x=-Math.PI/2; j.root.position.set(0,0.17,0.55); }
     else if(modo==='abajo'){ prono(j, 0, 0.16); }
     else if(modo==='lado'){ j.root.rotation.x=-Math.PI/2; j.root.rotation.y=Math.PI/2; j.root.position.set(0,0.27,0.4); }
@@ -1042,10 +1043,166 @@ const Dojo3D = (function(){
     else if(modo==='sentado'){ j.root.position.set(0,-0.64,0.3); j.root.rotation.x=-0.35; }
   }
   function prono(j, inc, y){
+    tumbado = true;
     j.root.rotation.x=Math.PI/2+inc; j.root.rotation.z=Math.PI; j.root.position.set(0, y, 0.7);
     j.cabeza.rotation.x=-0.55;                         // mira al frente, no al suelo
   }
   const brazoVertical = inc => -(Math.PI/2 - inc);   // hombro_x para que el brazo caiga vertical en prono
+
+  /* ============ Suelo v2 — abdominales boca arriba y apoyos con las manos plantadas ============
+     · Boca arriba el frente del cuerpo mira al techo: SUBIR una pierna o un brazo es flexión
+       (x<0) y despegar el tronco es torso_x>0. Con el signo contrario se hunden bajo el tatami.
+     · Boca abajo, `apoyo()` coloca el cuerpo con los PIES fijos (aunque la cadera suba en pica o
+       baje en cobra) y `brazoA()` resuelve hombro y codo por cinemática inversa para que la
+       MANO no se mueva del suelo: las flexiones que desplazan el cuerpo no patinan.           */
+  const L_BRAZO=0.30, L_ANTE=0.295, L_PIERNA=0.91, PIE_Y=0.06, PIE_Z=0.70, MANO_Y=0.045;
+  const mezcla = (a,b,k)=>a+(b-a)*k;
+  const tramo = (x,a,b)=>suave(clamp01((x-a)/(b-a)));          // 0→1 suave mientras x va de a a b
+  const RODILLAS = {cad:-0.75, rod:1.92};                       // boca arriba, rodillas dobladas y pies apoyados
+  function piernas(j, cad, rod){ j.caderaL.rotation.x=cad; j.caderaR.rotation.x=cad; j.rodillaL.rotation.x=rod; j.rodillaR.rotation.x=rod; }
+  function manosOrejas(j){                                       // dedos junto a las orejas, codos abiertos (sin tirar del cuello)
+    j.hombroL.rotation.set(-2.55,0,0.50); j.hombroR.rotation.set(-2.55,0,-0.50);
+    j.codoL.rotation.x=-2.35; j.codoR.rotation.x=-2.35; }
+  function manosCadera(j){                                       // brazos apoyados en el suelo junto a la cadera
+    j.hombroL.rotation.set(0.24,0,0.26); j.hombroR.rotation.set(0.24,0,-0.26); }
+
+  /* Cuerpo boca abajo con los pies fijos. lam = ángulo de las piernas sobre el suelo;
+     inc = inclinación de la pelvis (negativa = pica, cadera arriba); arco = extensión del
+     tronco (cobra); giro = guiñada sobre los pies; rodar = giro sobre el eje largo del cuerpo. */
+  function apoyo(j, lam, inc, arco, giro, rodar){
+    tumbado = true;
+    const hd=L_PIERNA*Math.cos(lam), hy=PIE_Y+L_PIERNA*Math.sin(lam);        // cadera: distancia a los pies y altura
+    j.root.rotation.set(Math.PI/2+inc, rodar||0, Math.PI+(giro||0));
+    j.root.position.set(0, hy-L_PIERNA*Math.sin(inc), PIE_Z-(hd-L_PIERNA*Math.cos(inc)));
+    j.caderaL.rotation.x=inc-lam; j.caderaR.rotation.x=inc-lam;
+    j.torso.rotation.x=-(arco||0); j.cabeza.rotation.x=-0.55;
+  }
+  const k_q=new THREE.Quaternion(), k_m4=new THREE.Matrix4();
+  const k_hS=new THREE.Vector3(), k_d=new THREE.Vector3(), k_p=new THREE.Vector3(), k_e=new THREE.Vector3(),
+        k_uu=new THREE.Vector3(), k_ww=new THREE.Vector3(), k_u=new THREE.Vector3(), k_w=new THREE.Vector3(),
+        k_x=new THREE.Vector3(), k_y=new THREE.Vector3(), k_z=new THREE.Vector3(),
+        k_P1=new THREE.Vector3(), k_P2=new THREE.Vector3(), k_P3=new THREE.Vector3(), k_POLO=new THREE.Vector3();
+  const enSuelo = (v, x, d, y)=>v.set(x, y==null?MANO_Y:y, PIE_Z-d);          // punto del tatami a distancia d de los pies
+  function hombroMundo(j, L, out){ j.torso.updateWorldMatrix(true,false); return out.set(L?0.27:-0.27,0.46,0).applyMatrix4(j.torso.matrixWorld); }
+  /* Orienta un brazo dadas las direcciones (mundo) del brazo `u` y del antebrazo `w` */
+  function brazoDir(j, L, u, w, polo){
+    const hombro=L?j.hombroL:j.hombroR, codo=L?j.codoL:j.codoR;
+    j.torso.getWorldQuaternion(k_q).invert();
+    k_u.copy(u).applyQuaternion(k_q); k_w.copy(w).applyQuaternion(k_q);
+    k_y.copy(k_u).negate();
+    k_z.copy(k_w).addScaledVector(k_u, -k_w.dot(k_u));                             // el antebrazo se dobla hacia +z del hombro
+    if(k_z.lengthSq()<1e-5){ k_z.copy(polo).applyQuaternion(k_q).negate(); k_z.addScaledVector(k_u, -k_z.dot(k_u)); }
+    k_z.normalize(); k_x.crossVectors(k_y,k_z);
+    hombro.rotation.setFromRotationMatrix(k_m4.makeBasis(k_x,k_y,k_z));
+    codo.rotation.set(-Math.acos(Math.max(-1, Math.min(1, k_u.dot(k_w)))), 0, 0);
+  }
+  /* Cinemática inversa: la mano va al punto P (mundo) y el codo se abre hacia `polo` */
+  function brazoA(j, L, P, polo){
+    hombroMundo(j, L, k_hS); k_d.subVectors(P,k_hS);
+    const dist=Math.min((L_BRAZO+L_ANTE)*0.999, Math.max(0.08,k_d.length())); k_d.normalize();
+    const a=Math.acos(Math.max(-1, Math.min(1, (L_BRAZO*L_BRAZO+dist*dist-L_ANTE*L_ANTE)/(2*L_BRAZO*dist))));
+    k_p.copy(polo).addScaledVector(k_d, -polo.dot(k_d)); if(k_p.lengthSq()<1e-6) k_p.set(0,1,0); k_p.normalize();
+    k_uu.copy(k_d).multiplyScalar(Math.cos(a)).addScaledVector(k_p, Math.sin(a));
+    k_e.copy(k_hS).addScaledVector(k_uu, L_BRAZO);
+    k_ww.copy(k_hS).addScaledVector(k_d, dist).sub(k_e).normalize();
+    brazoDir(j, L, k_uu, k_ww, k_p);
+  }
+  /* Antebrazo apoyado: el codo apunta a C y la mano a M (plancha sobre un codo) */
+  function brazoPor(j, L, C, M){
+    hombroMundo(j, L, k_hS); k_uu.subVectors(C,k_hS).normalize(); k_e.copy(k_hS).addScaledVector(k_uu, L_BRAZO);
+    k_ww.subVectors(M,k_e).normalize(); brazoDir(j, L, k_uu, k_ww, k_p.set(0,1,0));
+  }
+  /* Manos plantadas a `ancho` del centro y a distancia d de los pies; codos atrás y afuera.
+     (Boca abajo el cuerpo está girado: el brazo izquierdo queda en −x del mundo.) */
+  function manosPlantadas(j, ancho, d, abre){
+    brazoA(j, true,  enSuelo(k_P1,-ancho,d), k_POLO.set(-(abre||0.35),0.45,1));
+    brazoA(j, false, enSuelo(k_P1, ancho,d), k_POLO.set( (abre||0.35),0.45,1));
+  }
+  function flexionU(j, u){                                       // flexión clásica: u=0 arriba, u=1 pecho abajo
+    const inc=0.37-0.18*u; prono(j,inc,0.06);
+    j.hombroL.rotation.x=brazoVertical(inc)+0.85*u; j.hombroR.rotation.x=brazoVertical(inc)+0.85*u;
+    j.codoL.rotation.x=-1.55*u; j.codoR.rotation.x=-1.55*u;
+  }
+  function crunchLateral(j, t, izq){                             // de costado, rodillas dobladas: el tronco sube de lado
+    acostado(j,'lado'); const u=pulso(t), k=izq?1:-1;            // izq: recostado sobre el costado izquierdo
+    if(!izq){ j.root.rotation.y=-Math.PI/2; vueltaSuelo = true; }   // sobre el otro costado, pero siempre de cara a la cámara
+    piernas(j,-0.80,1.35);
+    j.torso.rotation.z=k*0.42*u; j.cabeza.rotation.z=k*0.22*u;
+    const arr=izq?j.hombroR:j.hombroL, carr=izq?j.codoR:j.codoL, aba=izq?j.hombroL:j.hombroR, caba=izq?j.codoL:j.codoR;
+    arr.rotation.set(-0.35,0,-k*2.25); carr.rotation.x=-2.3;     // mano de arriba junto a la oreja
+    aba.rotation.set(-1.35,0,0); caba.rotation.x=-0.25;          // brazo de abajo estirado al frente, apoyado
+  }
+  function flexionCodo(j, t, L){                                 // un antebrazo apoyado; el otro brazo empuja y el cuerpo rueda
+    const u=pulso(t), s=L?-1:1, inc=0.15+0.10*u, rho=-0.08+0.56*u;
+    apoyo(j, inc, inc, 0, 0, s*0.45*rho); j.torso.rotation.y=s*0.55*rho;
+    brazoPor(j, L, enSuelo(k_P2, s*0.31, 1.30, 0.05), enSuelo(k_P3, s*0.20, 1.59, 0.04));
+    brazoA(j, !L, enSuelo(k_P1, -s*0.36, 1.24), k_POLO.set(-s*0.5,0.4,1));
+    j.cabeza.rotation.y=-s*0.15*u;
+  }
+
+  Object.assign(ANIM, {
+    /* ---- boca arriba ---- */
+    crunch(j,t){ acostado(j,'arriba'); const u=pulso(t);          // rodillas dobladas, despega los hombros
+      piernas(j, RODILLAS.cad, RODILLAS.rod); manosOrejas(j);
+      j.torso.rotation.x=0.55*u; j.cuello.rotation.x=0.10+0.20*u; },
+    legraise(j,t){ acostado(j,'arriba'); const u=pulso(t);        // sube y baja: piernas rectas hasta la vertical, sin tocar el suelo
+      piernas(j, -(0.13+1.36*u), 0); manosCadera(j); j.cuello.rotation.x=0.06; },
+    bicycle(j,t){ acostado(j,'arriba'); const a=sin(t), l=0.5+0.5*a, r=1-l;   // una rodilla al pecho mientras la otra se estira
+      j.caderaL.rotation.x=-(0.30+1.35*l); j.rodillaL.rotation.x=0.12+1.65*l;
+      j.caderaR.rotation.x=-(0.30+1.35*r); j.rodillaR.rotation.x=0.12+1.65*r;
+      manosOrejas(j); j.torso.rotation.x=0.42; j.torso.rotation.y=0.38*a; j.cuello.rotation.x=0.2; },
+    flutter(j,t){ acostado(j,'arriba'); const a=sin(t);           // pataditas cortas y alternas, talones sin tocar el suelo
+      j.caderaL.rotation.x=-(0.27+0.15*a); j.caderaR.rotation.x=-(0.27-0.15*a);
+      j.rodillaL.rotation.x=0.05; j.rodillaR.rotation.x=0.05;
+      manosCadera(j); j.torso.rotation.x=0.14; j.cuello.rotation.x=0.38; },    // mirada al ombligo
+    kneecrunch(j,t){ acostado(j,'arriba'); const u=pulso(t);      // crunch con las rodillas arriba a 90°
+      piernas(j,-1.57,1.57); manosOrejas(j);
+      j.torso.rotation.x=0.10+0.52*u; j.cuello.rotation.x=0.12+0.2*u; },
+    heeltouch(j,t){ acostado(j,'arriba'); const a=sin(t);         // hombros despegados; la mano va a tocar el talón de su lado
+      piernas(j, RODILLAS.cad, RODILLAS.rod);
+      j.torso.rotation.x=0.26; j.torso.rotation.z=0.44*a; j.cuello.rotation.x=0.32; j.cabeza.rotation.z=0.15*a;
+      const l=Math.max(0,-a), r=Math.max(0,a);                    // el brazo del lado que se inclina se estira; el otro se recoge
+      j.hombroL.rotation.set(0.10-0.25*r,0,0.16+0.10*r); j.codoL.rotation.x=-0.55*r;
+      j.hombroR.rotation.set(0.10-0.25*l,0,-0.16-0.10*l); j.codoR.rotation.x=-0.55*l; },
+    star(j,t){ acostado(j,'arriba'); const a=sin(t), l=tramo(a,0.05,1), r=tramo(-a,0.05,1);   // en X: mano y pie contrarios se buscan arriba
+      j.caderaL.rotation.set(-(0.05+1.22*l),0, 0.42*(1-l)); j.caderaR.rotation.set(-(0.05+1.22*r),0,-0.42*(1-r));
+      j.hombroR.rotation.set(-(3.02-1.90*l),0,-0.62+0.92*l); j.hombroL.rotation.set(-(3.02-1.90*r),0, 0.62-0.92*r);
+      j.torso.rotation.x=0.48*(l+r); j.torso.rotation.y=0.30*(r-l); j.cuello.rotation.x=0.28*(l+r); },
+    hug(j,t){ acostado(j,'arriba'); const u=tramo(pulso(t),0.04,0.96);   // estirado → se recoge y abraza las rodillas
+      piernas(j, -(0.10+1.80*u), 2.15*u);
+      j.torso.rotation.x=0.92*u; j.cuello.rotation.x=0.25*u;
+      j.hombroL.rotation.set(-(3.0-1.95*u),0, 0.30-0.62*u); j.hombroR.rotation.set(-(3.0-1.95*u),0,-0.30+0.62*u);
+      j.codoL.rotation.x=-1.25*u; j.codoR.rotation.x=-1.25*u; },
+    sidecrunch(j,t){ crunchLateral(j,t,false); },
+    sidecrunchIzq(j,t){ crunchLateral(j,t,true); },
+
+    /* ---- flexiones ---- */
+    pushup(j,t){ flexionU(j, pulso(t)); },
+    pushshort(j,t){ flexionU(j, 0.36+0.40*pulso(t)); },           // cortitas: solo la mitad del recorrido
+    pushneg(j,t){                                                 // negativa: baja en 4 tiempos, sube de golpe
+      flexionU(j, t<0.66 ? suave(t/0.66) : t<0.72 ? 1 : t<0.85 ? 1-suave((t-0.72)/0.13) : 0); },
+    hindu(j,t){ const k=pulso(t);                                 // cobra: de la pica barre el suelo en U y sube el pecho; vuelve igual
+      const lam=0.09+0.91*(1-tramo(k,0,0.55));
+      const inc=k<0.55 ? mezcla(-0.74,0.06,tramo(k,0,0.55)) : mezcla(0.06,0.36,tramo(k,0.55,1));
+      apoyo(j, lam, inc, 0.74*tramo(k,0.45,1));
+      j.cabeza.rotation.x=mezcla(0.25,-0.62,suave(k));
+      manosPlantadas(j, 0.30, 1.29); },
+    sidepush(j,t){ const a=sin(t), u=a*a, inc=0.33-0.16*u;        // lado a lado: manos anchas, baja sobre una mano y luego la otra
+      apoyo(j, inc, inc, 0, 0.17*a); j.cabeza.rotation.y=0.2*a;
+      manosPlantadas(j, 0.50, 1.36, 0.9); },
+    elbowpush(j,t){ flexionCodo(j,t,false); },
+    elbowpushIzq(j,t){ flexionCodo(j,t,true); },
+    planktouch(j,t){ const izq=t<0.5, u=pulso((t%0.5)/0.5), k=suave(u);   // plancha alta → pica y la mano toca el pie contrario
+      apoyo(j, mezcla(0.37,1.0,k), mezcla(0.37,-0.70,k), 0); j.cabeza.rotation.x=mezcla(-0.55,0.30,k);
+      const s=izq?-1:1, r=tramo(u,0.12,0.95);                     // s: lado (mundo) de la mano que viaja
+      enSuelo(k_P2, s*0.29, 1.25).lerp(enSuelo(k_P3, -s*0.12, 0.10, 0.16), r); k_P2.y+=0.20*Math.sin(Math.PI*r);
+      brazoA(j,  izq, k_P2, k_POLO.set(s*0.4,0.6,0.6));
+      brazoA(j, !izq, enSuelo(k_P1, -s*0.29, 1.25), k_POLO.set(-s*0.35,0.45,1)); },
+  });
+  ANIM.legraise.dur=2.4; ANIM.flutter.dur=0.9; ANIM.kneecrunch.dur=2.2; ANIM.heeltouch.dur=1.7; ANIM.star.dur=2.8;
+  ANIM.hug.dur=3.0; ANIM.sidecrunch.dur=2.1; ANIM.sidecrunchIzq.dur=2.1; ANIM.bicycle.dur=2.2;
+  ANIM.pushshort.dur=1.1; ANIM.pushneg.dur=5.6; ANIM.hindu.dur=3.8; ANIM.sidepush.dur=4.2;
+  ANIM.elbowpush.dur=2.6; ANIM.elbowpushIzq.dur=2.6; ANIM.planktouch.dur=4.6;
 
   /* Cada arquetipo de ejercicio → su propia animación */
   const ANIM_ARQ = {
@@ -1059,6 +1216,10 @@ const Dojo3D = (function(){
     curl:ANIM.arms, remo:ANIM.row, press:ANIM.press, elevacion:ANIM.lateralraise,
     abdominal:ANIM.crunch, bicicleta:ANIM.bicycle, escalador:ANIM.mountain,
     legraise:ANIM.legraise, twist:ANIM.twist, superman:ANIM.superman, birddog:ANIM.birddog,
+    tijera:ANIM.flutter, crunch_rodillas:ANIM.kneecrunch, toque_talones:ANIM.heeltouch, estrella:ANIM.star, abrazo:ANIM.hug,
+    crunch_lateral:ANIM.sidecrunch, crunch_lateral_izq:ANIM.sidecrunchIzq,
+    flexion_cobra:ANIM.hindu, flexion_lateral:ANIM.sidepush, flexion_corta:ANIM.pushshort, flexion_negativa:ANIM.pushneg,
+    flexion_codo:ANIM.elbowpush, flexion_codo_izq:ANIM.elbowpushIzq, plancha_toque:ANIM.planktouch,
     patada:ANIM.kick, patada_lateral:ANIM.sidekick, patada_atras:ANIM.backkick, patada_hacha:ANIM.axekick,
     roundhouse:ANIM.roundhouse, rodillazo:ANIM.kneestrike,
     avance_puno:ANIM.lungepunch, patada_salto:ANIM.jumpkick, rodillazo_salto:ANIM.flyingknee, creciente:ANIM.crescent,
@@ -1407,18 +1568,37 @@ const Dojo3D = (function(){
     raf = requestAnimationFrame(loop);
     cuadro();
   }
+  const _vSombra = new THREE.Vector3();
+  /* Ejercicios de suelo: los animadores tumban el cuerpo con la cabeza hacia el fondo (así se
+     calculan apoyos y manos plantadas). Visto desde la cámara de clase quedaría escorzado desde
+     los pies, así que después de posar se gira todo el cuerpo sobre la vertical para verlo de
+     PERFIL (cabeza a la derecha y algo hacia la cámara). En pantallas verticales se deja más en
+     diagonal para que quepa. `suelo01` avisa a la cámara, que baja a encuadrar el tatami.       */
+  let tumbado = false, vueltaSuelo = false, suelo01 = 0;
+  const _qSuelo = new THREE.Quaternion(), EJE_Y = new THREE.Vector3(0,1,0), CENTRO_SUELO = -0.28;
+  const pantallaVertical = () => camera ? Math.max(0, Math.min(1, (1.15-camera.aspect)*2.2)) : 0;   // 0 = paisaje · 1 = retrato
+  function girarSuelo(j){
+    const v = pantallaVertical();
+    _qSuelo.setFromAxisAngle(EJE_Y, -(Math.PI/2 + 0.32 + 0.45*v) + (vueltaSuelo ? Math.PI : 0));
+    j.root.position.z -= CENTRO_SUELO; j.root.position.applyQuaternion(_qSuelo);
+    if(modoCam==='clase') j.root.position.x -= 0.28*(1-v);           // en paisaje, a la izquierda: la guía del sensei ocupa la derecha
+    j.root.quaternion.premultiply(_qSuelo);
+  }
   function cuadro(){                                   // un fotograma: posa, retarget, ambiente, cámara y render
     const ahora=performance.now(); const dt=Math.min(0.1,(ahora-(ultimoCuadro||ahora))/1000); ultimoCuadro=ahora; reloj+=dt;
     const j = rig.userData.j;
     rig.reset();
     const dur = ((animador && animador.dur) || 2.0) * tempo;   // duración de un ciclo (s), según el tempo de la clase
     const t = congelaT!=null ? (congelaT%1) : ((ahora-t0)/1000/dur)%1;
+    tumbado = false; vueltaSuelo = false;
     (animador||ANIM.breathe)(j, t);
+    if(tumbado) girarSuelo(j);
+    suelo01 = congelaT!=null ? (tumbado?1:0) : suelo01 + ((tumbado?1:0) - suelo01)*Math.min(1, dt*3);
     if(fundido) aplicarFundido(j, ahora);             // enlaza suave con la pose del ejercicio anterior
     vida(ahora);
     rig.updateMatrixWorld(true);
     if(glbActivo) retarget();                          // el modelo .glb copia la pose
-    if(sombra){ sombra.position.x = rig.position.x; sombra.position.z = rig.position.z; }
+    if(sombra){ j.pelvis.getWorldPosition(_vSombra); sombra.position.x = _vSombra.x; sombra.position.z = _vSombra.z; }   // bajo la cadera (tumbado, los pies quedan lejos)
     animarAmbiente(dt);
     colocarCamara();
     renderer.render(scene, camera);
@@ -1504,8 +1684,10 @@ const Dojo3D = (function(){
       camera.position.set(Math.sin(a)*R, y, Math.cos(a)*R);
       camera.lookAt(-0.95*(1-vertical)-0.3*vertical, 0.85-0.6*vertical, -0.2);
     } else {                                              // clase: cámara fija con una "respiración" casi imperceptible
-      camera.position.set(1.25+0.03*Math.sin(reloj*0.31), 1.12+0.02*Math.sin(reloj*0.23+1), 4.9+1.7*vertical+0.03*Math.sin(reloj*0.17));
-      camera.lookAt(0, 0.72-0.22*vertical, 0);
+      const s = suave(suelo01);                           // en el suelo: más alta y cerca, mirando al tatami (el cuerpo queda sobre el cronómetro)
+      camera.position.set(mezcla(1.25,0.45,s)+0.03*Math.sin(reloj*0.31), mezcla(1.12,1.50,s)+0.02*Math.sin(reloj*0.23+1),
+                          mezcla(4.9,4.5,s)+1.7*vertical+0.03*Math.sin(reloj*0.17));
+      camera.lookAt(0, mezcla(0.72,0.08,s)-0.22*vertical*(1-s)-0.35*vertical*s, 0);
     }
   }
   function activarArrastre(dom){
@@ -1528,8 +1710,9 @@ const Dojo3D = (function(){
   /* ---------------- API pública ---------------- */
   let arqActual='respiracion';
   let arteActual=null;
-  function setEjercicio(arquetipo, arte){
+  function setEjercicio(arquetipo, arte, izq){
     arte = arte||null;
+    if(izq && ANIM_ARQ[arquetipo+'_izq']) arquetipo += '_izq';            // variante espejo: el lado izquierdo trabaja
     if(arquetipo===arqActual && arte===arteActual && animador) return;   // ya se está mostrando (p. ej. tras el cambio previo)
     capturarFundido();
     arqActual=arquetipo; arteActual=arte; animador = resolverAnim(arquetipo, arte); t0 = performance.now(); mostrarBokken();
@@ -1589,7 +1772,11 @@ const Dojo3D = (function(){
     if(camera) colocarCamara();
   }
 
-  return {init, setEjercicio, setTempo, setFondo, setPersonaje, cicloFondo, cicloPersonaje,
+  /* Duración base (s) de un ciclo del movimiento: una repetición. La clase la usa para que el
+     personaje haga exactamente las repeticiones contadas (p. ej. los 50 sube y bajas). */
+  function ciclo(arquetipo, arte){ const a=resolverAnim(arquetipo, arte); return (a && a.dur) || 2.0; }
+
+  return {init, setEjercicio, setTempo, ciclo, setFondo, setPersonaje, cicloFondo, cicloPersonaje,
           detener, arrancar, resize, personajes, fondos,
           montarEn, montarAmbiente, desmontar, vistaClase, congelar, orbita, renderAhora:()=>{ if(listo) cuadro(); },
           editable: claveEditable, editarInfo, valorPose, setValorPose,

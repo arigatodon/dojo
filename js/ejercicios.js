@@ -414,6 +414,56 @@ const BIBLIOTECA = [
   {id:'footwork', nombre:'Desplazamientos en guardia (footwork)', arquetipo:'desplazamiento', categoria:'marcial', tipo:'tiempo', duracion:40, espacio:true,
    instrucciones:['Guardia alta, rodillas flexionadas','Desplázate de lado a lado sin cruzar los pies','El pie que guía sale primero, el otro lo sigue','Mantén la distancia del suelo constante'],
    respiracion:'Respiración rítmica, ligera.'},
+
+  /* ================= SUELO SIN MATERIAL · pecho y abdomen =================
+     Rutina de 30 s por ejercicio (flexión + abdominal). `ciclo` = segundos por repetición:
+     el ejercicio se CUENTA (el personaje hace exactamente esas repeticiones y la voz lleva
+     la cuenta). `tempo` acelera o frena al personaje solo en ese ejercicio.               */
+  {id:'sube_bajas', nombre:'Sube y bajas', arquetipo:'legraise', categoria:'core', tipo:'reps', reps:50, duracion:120, ciclo:2.4,
+   instrucciones:['De espalda al suelo, piernas juntas y rectas','Súbelas hasta la vertical sin doblar las rodillas','Bájalas despacio SIN que los talones toquen el suelo','Manos junto a la cadera y la zona lumbar pegada al piso'],
+   respiracion:'Exhala al subir, inhala al bajar.'},
+  {id:'patadas_tijera', nombre:'Pataditas de tijera', arquetipo:'tijera', categoria:'core', tipo:'tiempo', duracion:30,
+   instrucciones:['Boca arriba, manos a los lados de la cadera','Pataditas cortas y alternas, piernas rectas','Los talones no tocan el suelo','Mirada al ombligo'],
+   respiracion:'Respiración corta y continua, no aguantes el aire.'},
+  {id:'crunch_rodillas', nombre:'Crunch con rodillas arriba', arquetipo:'crunch_rodillas', categoria:'core', tipo:'tiempo', duracion:30,
+   instrucciones:['Rodillas arriba a 90°, espinillas paralelas al suelo','Dedos tocando las orejas: no tires del cuello','Despega los hombros y baja con control'],
+   respiracion:'Suelta el aire arriba, toma aire al bajar.'},
+  {id:'crunch_lateral', nombre:'Crunch lateral', arquetipo:'crunch_lateral', categoria:'core', tipo:'tiempo', duracion:30, lado:true,
+   instrucciones:['Recuéstate sobre ese costado, rodillas dobladas','La mano de arriba junto a la oreja','Sube el tronco de lado, sin tirar del cuello','Baja lento'],
+   respiracion:'Suelta el aire al subir, toma aire al bajar.'},
+  {id:'toque_talones', nombre:'Toques de talón', arquetipo:'toque_talones', categoria:'core', tipo:'tiempo', duracion:30,
+   instrucciones:['Boca arriba, rodillas dobladas y pies apoyados','Hombros despegados del suelo todo el tiempo','Inclínate a un lado y a otro tocando cada talón'],
+   respiracion:'Exhala en cada toque.'},
+  {id:'rodilla_codo', nombre:'Plancha: rodilla al codo', arquetipo:'escalador', categoria:'core', tipo:'tiempo', duracion:30, tempo:1.7,
+   instrucciones:['Plancha alta, manos bajo los hombros','Lleva una rodilla hacia el codo, lo más arriba que puedas','Vuelve y cambia de pierna, sin prisa','La cadera no sube'],
+   respiracion:'Exhala cuando la rodilla llega arriba.'},
+  {id:'estrella', nombre:'Estrella: toca la punta del pie', arquetipo:'estrella', categoria:'core', tipo:'tiempo', duracion:30,
+   instrucciones:['Boca arriba, brazos y piernas abiertos en X','Sube una pierna recta y tócale la punta con la mano contraria','Vuelve a la estrella y cambia de lado'],
+   respiracion:'Suelta el aire al tocar; nunca te quedes con el aire dentro.'},
+  {id:'plancha_toca_pie', nombre:'Plancha: toca el pie contrario', arquetipo:'plancha_toque', categoria:'core', tipo:'tiempo', duracion:30,
+   instrucciones:['Empieza en plancha alta','Sube la cadera y toca un pie con la mano contraria','Vuelve a la plancha recta antes de cambiar'],
+   respiracion:'Exhala al subir la cadera.'},
+  {id:'abrazos', nombre:'Abrazos (recoge y abraza las rodillas)', arquetipo:'abrazo', categoria:'core', tipo:'tiempo', duracion:30,
+   instrucciones:['Boca arriba, estirado, brazos atrás','Recoge las rodillas al pecho y abrázalas subiendo el tronco','Estírate de nuevo sin apoyar los talones'],
+   respiracion:'Suelta el aire al abrazar, toma aire al estirarte.'},
+  {id:'flexion_cobra', nombre:'Flexión cobra', arquetipo:'flexion_cobra', categoria:'superior', tipo:'tiempo', duracion:30,
+   instrucciones:['Empieza con la cadera arriba, en V invertida','Baja dibujando una U: el pecho roza el suelo y sube mirando al frente','Regresa por el mismo camino','Si no sale, apoya las rodillas y hazla igual'],
+   respiracion:'Inhala al bajar, exhala al subir el pecho.'},
+  {id:'flexion_lateral', nombre:'Flexiones lado a lado', arquetipo:'flexion_lateral', categoria:'superior', tipo:'tiempo', duracion:30,
+   instrucciones:['Manos anchas, dedos apuntando hacia afuera','Baja hacia una mano, sube al centro, baja hacia la otra','Despacio: baja lento, sube lento','Si molestan las muñecas, cierra los puños'],
+   respiracion:'Inhala bajando, exhala subiendo.'},
+  {id:'flexion_corta', nombre:'Flexiones cortitas (medio recorrido)', arquetipo:'flexion_corta', categoria:'superior', tipo:'tiempo', duracion:30,
+   instrucciones:['Quédate en la mitad del recorrido','Ni tocas el suelo con el pecho ni estiras del todo','Rebotes cortos y seguidos'],
+   respiracion:'Respiración corta, al ritmo de cada rebote.'},
+  {id:'flexion_negativa', nombre:'Flexiones negativas lentas', arquetipo:'flexion_negativa', categoria:'superior', tipo:'tiempo', duracion:30,
+   instrucciones:['Baja contando cuatro tiempos','Sube de golpe, explosivo','Cuerpo recto todo el recorrido'],
+   respiracion:'Inhala en los cuatro tiempos, exhala fuerte al subir.'},
+  {id:'flexion_codo', nombre:'Flexión sobre un codo', arquetipo:'flexion_codo', categoria:'superior', tipo:'tiempo', duracion:30, lado:true,
+   instrucciones:['Apoya en el suelo el antebrazo de ese lado','La otra mano, en posición de flexión','Empuja con esa mano hasta estirar el brazo y baja despacio'],
+   respiracion:'Exhala al empujar.'},
+  {id:'flexion_max', nombre:'Flexiones: máximas repeticiones', arquetipo:'flexion', categoria:'superior', tipo:'tiempo', duracion:30, tempo:0.7,
+   instrucciones:['Todas las que puedas en el tiempo','Baja casi al ras del suelo y estira por completo','Cuéntalas y apunta el número: la próxima vez, una más'],
+   respiracion:'Exhala en cada empuje.'},
 ];
 
 /* índice rápido por id */
@@ -446,6 +496,30 @@ const RUTINAS = {
       {titulo:'Fuerza (2 series)', rep:2, ids:['sentadilla','zancada','flexiones','press_hombro']},
       {titulo:'Core (2 series)', rep:2, ids:['plancha','escaladores','abdominales']},
       {titulo:'Técnica y calma', rep:1, ids:['patada_frontal','equilibrio_grulla','estira_isquios','estira_cuadriceps','mokuso']},
+    ],
+  },
+  /* Suelo: basada en «Marca tu pecho y abdomen sin material» (Chuy Almada). Todo en el suelo y sin
+     material. `seg` hace que cada ejercicio vaya por tiempo (30 s en cualquier nivel) y `cambio`
+     fija el descanso entre ejercicios según el nivel. 'id:der' / 'id:izq' hace un solo lado. */
+  suelo:{
+    nombre:'Suelo · Pecho y abdomen', kanji:'床', suelo:true,
+    desc:'Sin material y sin levantarte del suelo: 50 sube y bajas para abrir y doce rondas de flexión + abdominal, 30 s cada ejercicio con 10–15 s para cambiar.',
+    seg:30, cambio:{principiante:15, normal:12, avanzado:10},
+    bloques:[
+      {titulo:'Apertura · 50 sube y bajas', ids:['sube_bajas']},
+      {titulo:'Ronda 1 de 12',  ids:['flexiones','patadas_tijera']},
+      {titulo:'Ronda 2 de 12',  ids:['flexiones','crunch_rodillas']},
+      {titulo:'Ronda 3 de 12',  ids:['flexiones','crunch_lateral:der']},
+      {titulo:'Ronda 4 de 12',  ids:['flexion_cobra','plancha']},
+      {titulo:'Ronda 5 de 12',  ids:['flexion_cobra','crunch_lateral:izq']},
+      {titulo:'Ronda 6 de 12',  ids:['flexion_lateral','toque_talones']},
+      {titulo:'Ronda 7 de 12',  ids:['flexion_lateral','rodilla_codo']},
+      {titulo:'Ronda 8 de 12',  ids:['flexion_corta','estrella']},
+      {titulo:'Ronda 9 de 12',  ids:['flexion_negativa','bicicleta']},
+      {titulo:'Ronda 10 de 12', ids:['flexion_codo:izq','plancha_toca_pie']},
+      {titulo:'Ronda 11 de 12', ids:['flexion_codo:der','abrazos']},
+      {titulo:'Ronda 12 de 12 · final', ids:['flexion_max']},
+      {titulo:'Cierre', ids:['mokuso']},
     ],
   },
   sorprende:{
@@ -565,7 +639,11 @@ const RUTINAS = {
    · Sus series pueden variar por nivel: rep:{principiante:1, normal:2, avanzado:3}.
    · Un id puede llevar MODO de ejecución, como en el dojo (primero despacio para
      la forma, luego a velocidad): 'gyaku_zuki:lento' | 'gyaku_zuki:rapido'.
-   El ritmo (tiempo entre técnicas, pausas, tempo del personaje) lo pone NIVELES en app.js. */
+   · 'id:der' | 'id:izq' ejecuta un solo lado de un ejercicio que se hace por lados.
+   · Un bloque (o la rutina entera) puede ir POR TIEMPO: seg:30 → cada ejercicio dura 30 s
+     en cualquier nivel, aunque en la biblioteca se cuente por repeticiones.
+   El ritmo (tiempo entre técnicas, pausas, tempo del personaje) lo pone NIVELES en app.js;
+   una rutina puede fijar su propio cambio entre ejercicios: cambio:{principiante:15, …}. */
 const NIVEL_ORDEN = ['principiante','normal','avanzado'];
 function bloqueActivo(b, nivel){ return !b.niveles || b.niveles.includes(nivel); }
 function repsBloque(b, nivel){

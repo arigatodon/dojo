@@ -42,6 +42,14 @@ al acabar un bloque; cuánto duran depende del nivel (tabla de arriba).
 - **Clase completa (≈50 min):** calentamiento → movilidad → piernas → tren superior →
   core → técnica marcial → vuelta a la calma. Bloques de fuerza en 2 series.
 - **Express (≈22 min):** lo esencial cuando hay poco tiempo.
+- **Suelo · Pecho y abdomen (≈19 min):** sin material y sin levantarte del suelo. Abre con
+  **50 sube y bajas** (el sensei marca el ritmo y lleva la cuenta: «van diez… van veinte…») y
+  sigue con **doce rondas de flexión + abdominal**, 30 s cada ejercicio (lagartijas normales,
+  cobra, lado a lado, cortitas, negativas, sobre un codo y máximas repeticiones; tijeras,
+  crunch, crunch lateral, plancha, toques de talón, estrella, bicicleta, abrazos…). Entre
+  ejercicios hay **10–15 s** para cambiar según el nivel (15 principiante · 12 normal ·
+  10 avanzado); los 30 s y las 50 repeticiones no cambian. En los cambios el personaje
+  descansa sentado.
 - **Sorpréndeme (≈35–45 min):** clase variada generada al azar, distinta cada vez.
 
 ### Entrenamiento por disciplina
@@ -71,7 +79,7 @@ Cada arte marcial sigue la estructura de una **clase real** de su escuela:
 - **Kenjutsu (≈25 min):** cortes (suburi men, kesa giri, dō giri), guardia y desplazamientos.
   Usa un bokken o un palo.
 
-Hay **118 ejercicios** con **más de 40 figuras animadas distintas** (cada movimiento tiene la suya: cada
+Hay **133 ejercicios** con **más de 40 figuras animadas distintas** (cada movimiento tiene la suya: cada
 estiramiento tiene la propia, los ejercicios de suelo apoyan de verdad en el tatami y el kenjutsu
 se practica con un bokken en la mano),
 incluidas técnicas que **recorren espacio** (marcadas «↔️ necesita espacio», ~2 m libres).
@@ -231,6 +239,11 @@ La voz del sensei avisa de tener ~2 m libres.
   consigna del sensei (`MODOS` en `js/app.js`). Un bloque puede limitarse a ciertos niveles
   (`niveles:['normal','avanzado']`) y tener series distintas por nivel
   (`rep:{principiante:1, normal:1, avanzado:2}`). La duración de la tarjeta se calcula sola.
+  Otras opciones: `'id:der'` / `'id:izq'` hace un solo lado; `seg:30` en un bloque o en la
+  rutina pone cada ejercicio **por tiempo** (30 s en cualquier nivel); `cambio:{principiante:15,
+  normal:12, avanzado:10}` fija el descanso entre ejercicios; `suelo:true` hace que el personaje
+  descanse sentado en los cambios. Un ejercicio con `ciclo` (segundos por repetición) se
+  **cuenta**: el personaje hace exactamente esas repeticiones y la voz lleva la cuenta.
 - **Opiniones de los alumnos:** al terminar una clase aparece un formulario (estrellas,
   intensidad y comentario). Se guarda en `localStorage` (`dojo_opiniones`) y al enviarlo
   abre un issue de GitHub ya rellenado en el repositorio (`REPO_OPINION` en `js/app.js`).
@@ -277,6 +290,11 @@ estiramiento dinámico, activación, patadas controladas) → técnica → pooms
 
 En casa, el kumite/clinch/kyorugi se sustituye por **sparring de sombra** con visualización
 del oponente — el mismo principio que kata y poomsae.
+
+**Suelo · Pecho y abdomen** — sigue la rutina «Marca tu pecho y abdomen sin material» de
+Chuy Almada (parejas de 30 s de flexiones + 30 s de abdominales, variando la flexión), a la
+que se añadieron los 50 sube y bajas de apertura.
+- [Marca tu Pecho y Abdomen SIN Material — Chuy Almada](https://www.youtube.com/watch?v=J9s1h07qFsY)
 
 ## Aviso
 
