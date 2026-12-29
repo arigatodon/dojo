@@ -528,6 +528,13 @@ const RUTINAS = {
     generar:true,
   },
 
+  /* Lo que ofrece el sensei cuando llegas con dolor: sentarse y respirar */
+  calma:{
+    nombre:'Respirar', kanji:'息',
+    desc:'Sentarse y respirar unos minutos.',
+    bloques:[{titulo:'Mokusō', rep:2, ids:['mokuso_inicial','mokuso']}],
+  },
+
   /* ============ ENTRENAMIENTO POR DISCIPLINA ============ */
   /* Karate: tres clases distintas (kihon, kumite, cuerpo fuerte). El NIVEL elegido cambia el
      ritmo y las repeticiones (app.js) y, aquí, qué bloques entran (niveles) y cuántas series (rep). */

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dōjō — Rutinas de artes marciales con sensei virtual</title>
-<meta name="description" content="Dōjō: 118 ejercicios de artes marciales en tres niveles (principiante, normal, avanzado), con personaje 3D, voz de sensei y timer. Clases de karate basadas en clases reales de dojo. Gratis, sin conexión y sin cuenta.">
+<meta name="description" content="Entra en un dojo en primera persona, habla con tu sensei y entrena: karate, muay thai, taekwondo, kenjutsu y fuerza, con 133 ejercicios en 3D que se adaptan a cómo llegas hoy. Gratis, sin conexión y sin cuenta.">
 <link rel="canonical" href="https://arigatodon.github.io/dojo/">
 <meta name="author" content="Igor Venegas">
 <meta name="theme-color" content="#0b0908">
@@ -14,7 +14,7 @@
 <meta property="og:site_name" content="Dōjō">
 <meta property="og:locale" content="es_CL">
 <meta property="og:title" content="Dōjō — Rutinas de artes marciales con sensei virtual">
-<meta property="og:description" content="Dōjō: 118 ejercicios de artes marciales en tres niveles (principiante, normal, avanzado), con personaje 3D, voz de sensei y timer. Clases de karate basadas en clases reales de dojo. Gratis, sin conexión y sin cuenta.">
+<meta property="og:description" content="Entra en un dojo en primera persona, habla con tu sensei y entrena: karate, muay thai, taekwondo, kenjutsu y fuerza, con 133 ejercicios en 3D que se adaptan a cómo llegas hoy. Gratis, sin conexión y sin cuenta.">
 <meta property="og:url" content="https://arigatodon.github.io/dojo/">
 <meta property="og:image" content="https://arigatodon.github.io/dojo/og-image.jpg">
 <meta property="og:image:type" content="image/jpeg">
@@ -23,7 +23,7 @@
 <meta property="og:image:alt" content="Dōjō: dojo virtual en 3D con el personaje del alumno y el botón para empezar la clase">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Dōjō — Rutinas de artes marciales con sensei virtual">
-<meta name="twitter:description" content="Dōjō: 118 ejercicios de artes marciales en tres niveles (principiante, normal, avanzado), con personaje 3D, voz de sensei y timer. Clases de karate basadas en clases reales de dojo. Gratis, sin conexión y sin cuenta.">
+<meta name="twitter:description" content="Entra en un dojo en primera persona, habla con tu sensei y entrena: karate, muay thai, taekwondo, kenjutsu y fuerza, con 133 ejercicios en 3D que se adaptan a cómo llegas hoy. Gratis, sin conexión y sin cuenta.">
 <meta name="twitter:image" content="https://arigatodon.github.io/dojo/og-image.jpg">
 <meta name="twitter:image:alt" content="Dōjō: dojo virtual en 3D con el personaje del alumno y el botón para empezar la clase">
 <script type="application/ld+json">
@@ -32,7 +32,7 @@
   "@type": "WebApplication",
   "name": "Dōjō",
   "url": "https://arigatodon.github.io/dojo/",
-  "description": "Dōjō: 118 ejercicios de artes marciales en tres niveles (principiante, normal, avanzado), con personaje 3D, voz de sensei y timer. Clases de karate basadas en clases reales de dojo. Gratis, sin conexión y sin cuenta.",
+  "description": "Entra en un dojo en primera persona, habla con tu sensei y entrena: karate, muay thai, taekwondo, kenjutsu y fuerza, con 133 ejercicios en 3D que se adaptan a cómo llegas hoy. Gratis, sin conexión y sin cuenta.",
   "image": "https://arigatodon.github.io/dojo/og-image.jpg",
   "inLanguage": "es-CL",
   "applicationCategory": "SportsApplication",
@@ -59,7 +59,7 @@
   "license": "https://www.gnu.org/licenses/gpl-3.0.html"
 }
 </script>
-<link rel="stylesheet" href="css/estilos.css?v=10">
+<link rel="stylesheet" href="css/estilos.css?v=11">
 </head>
 <body>
 
@@ -76,57 +76,32 @@
     <span class="marca-txt">DŌJŌ</span>
   </div>
   <nav class="nav">
-    <button class="nav-btn" data-vista="inicio" onclick="irA('inicio')"><span class="nav-kanji">始</span><span>Inicio</span></button>
+    <button class="nav-btn" data-vista="inicio" onclick="irA('inicio')"><span class="nav-kanji">始</span><span>Volver al dojo</span></button>
     <button class="nav-btn" data-vista="mediciones" onclick="irA('mediciones')"><span class="nav-kanji">量</span><span>Mediciones</span></button>
     <button class="nav-btn" data-vista="biblioteca" onclick="irA('biblioteca')"><span class="nav-kanji">巻</span><span>Biblioteca</span></button>
   </nav>
 </header>
 
-<!-- ====================== INICIO ====================== -->
+<!-- ====================== EL DOJO (llegada y conversación, en primera persona) ====================== -->
 <main id="vista-inicio" class="vista activa">
-  <section class="portada">
-    <div class="portada-3d" id="portada-3d"><!-- el dojo vivo (Three.js) --></div>
-    <div class="portada-velo"></div>
-    <div class="vertical-tag" aria-hidden="true">道場 · 心技体</div>
-    <div class="portada-texto">
-      <p class="sobretitulo">Tu dojo, en un metro cuadrado</p>
-      <h1>Entra al <em>dōjō</em></h1>
-      <p class="lema">Disciplina, respiración y movimiento. Una clase guiada por el sensei: técnica marcial, fuerza y calma, sin salir de casa.</p>
-      <div class="portada-acciones">
-        <button class="btn-cta" onclick="iniciarClase('completa')">Empezar la clase de hoy <span class="kanji-btn">始</span></button>
-        <button class="btn-fantasma" onclick="document.getElementById('clases').scrollIntoView({behavior:'smooth'})">Ver todas las clases</button>
-      </div>
-      <div class="stats" id="stats-inicio">
-        <div class="stat"><b id="stat-sesiones">0</b><span>clases</span></div>
-        <div class="stat"><b id="stat-racha">0</b><span>días de racha</span></div>
-        <div class="stat"><b id="stat-minutos">0</b><span>minutos</span></div>
-      </div>
-    </div>
-  </section>
+  <h1 class="solo-lector">Dōjō: entra, saluda y entrena con tu sensei</h1>
+  <p class="solo-lector">Un dojo virtual en primera persona. Cruzas la puerta, hablas con el sensei y te guía una clase real de karate, muay thai, taekwondo, kenjutsu o fuerza, adaptada a cómo llegas hoy.</p>
+  <div class="dojo-3d" id="dojo-3d"><!-- tus ojos (Three.js) --></div>
+  <div class="dojo-velo" aria-hidden="true"></div>
 
-  <div class="contenido">
-    <section class="seccion" id="clases">
-      <header class="seccion-cab">
-        <span class="seccion-kanji" aria-hidden="true">稽古</span>
-        <h2 class="titulo-seccion">Elige tu clase</h2>
-        <p>Clases completas y guiadas: calentamiento, fuerza, técnica y vuelta a la calma. Tú marcas el ritmo con pausar y saltar.</p>
-        <div class="selector-nivel" id="selector-nivel"><!-- nivel de la clase, generado por JS --></div>
-      </header>
-      <div class="tarjetas" id="tarjetas-rutinas"><!-- generado por JS --></div>
-    </section>
+  <button type="button" class="umbral" id="umbral">
+    <span class="umbral-marca" aria-hidden="true">道</span>
+    <span class="umbral-txt" id="umbral-txt">El dojo está abierto</span>
+    <span class="umbral-accion">Toca para entrar</span>
+  </button>
 
-    <section class="seccion">
-      <header class="seccion-cab">
-        <span class="seccion-kanji" aria-hidden="true">流派</span>
-        <h2 class="titulo-seccion">Entrenamiento por disciplina</h2>
-        <p>Sesión enfocada en un arte marcial, con la estructura de una clase real de su escuela: calentamiento, técnica propia y vuelta a la calma.</p>
-      </header>
-      <div class="tarjetas tarjetas-artes" id="tarjetas-artes"><!-- generado por JS --></div>
-    </section>
-
-    <p class="aviso aviso-opinion">¿Ideas, errores o un movimiento que se ve raro? <a href="https://github.com/arigatodon/dojo/issues/new?labels=feedback&amp;title=Comentario%20sobre%20D%C5%8Dj%C5%8D" target="_blank" rel="noopener">Déjanos tu comentario</a>.</p>
-    <p class="aviso">⚠️ Calienta siempre antes y escucha a tu cuerpo. Si algo duele (no molesta: duele), detente. Esto no sustituye consejo médico.</p>
-  </div>
+  <nav class="rotulos" id="rotulos" aria-label="Rincones del dojo">
+    <button type="button" data-ancla="medidas" data-ir="mediciones">Medirse</button>
+    <button type="button" data-ancla="rollos" data-ir="biblioteca">Rollos de técnicas</button>
+    <button type="button" class="rotulo-puerta" data-ir="salir">Salir</button>
+  </nav>
+  <button type="button" class="btn-saltar" id="btn-saltar" hidden>Avanzar</button>
+  <button type="button" class="btn-icono btn-voz-dojo" data-voz onclick="alternarVoz()" title="Voz del sensei" aria-label="Voz del sensei">🔊</button>
 </main>
 
 <!-- ====================== CLASE / REPRODUCTOR ====================== -->
@@ -134,6 +109,7 @@
   <div class="escenario" id="escenario">
     <div class="figura" id="figura"><!-- lienzo 3D (o SVG de respaldo) --></div>
     <div class="escenario-velo"></div>
+    <div class="parpados" aria-hidden="true"><i></i><i></i></div><!-- se cierran contigo durante el mokusō -->
   </div>
 
   <div class="hud" id="hud">
@@ -148,10 +124,9 @@
       </div>
       <button class="btn-icono" id="btn-fondo" onclick="cambiarFondo()" title="Cambiar ambiente">🎴</button>
       <button class="btn-icono" id="btn-personaje" onclick="cambiarPersonaje()" title="Cambiar personaje">🥷</button>
-      <button class="btn-icono" id="btn-voz" onclick="alternarVoz()" title="Voz del sensei">🔊</button>
+      <button class="btn-icono" id="btn-voz" data-voz onclick="alternarVoz()" title="Voz del sensei">🔊</button>
       <button class="btn-icono" id="btn-hud" onclick="alternarHud()" title="Modo inmersivo: ocultar la guía">◧</button>
     </div>
-    <div id="toast" class="toast"></div>
 
     <div class="hud-abajo">
       <div class="hud-info">
@@ -169,12 +144,30 @@
     </div>
   </div>
 
+  <p class="subtitulo" id="subtitulo" aria-live="polite"></p>
+
   <div class="controles">
     <button class="ctrl" onclick="pasoAnterior()" title="Anterior (←)">⏮</button>
     <button class="ctrl ctrl-grande" id="btn-pausa" onclick="alternarPausa()" title="Pausar / Reanudar (espacio)">⏸</button>
     <button class="ctrl" onclick="pasoSiguiente()" title="Saltar (→)">⏭</button>
+    <button class="ctrl ctrl-sensei" onclick="Sensei.consultar()" title="Hablar con el sensei (S)">Sensei…</button>
   </div>
 </main>
+
+<p class="susurro" id="susurro" aria-live="polite"></p>
+<div id="toast" class="toast" role="status"></div>
+
+<!-- ====================== CONVERSACIÓN CON EL SENSEI ====================== -->
+<section class="dialogo" id="dialogo" aria-label="Conversación con el sensei">
+  <p class="dialogo-texto" id="dialogo-texto" aria-hidden="true"></p>
+  <p class="solo-lector" id="dialogo-lector" aria-live="assertive"></p>
+  <div class="dialogo-opciones" id="dialogo-opciones"></div>
+  <div class="dialogo-pie">
+    <button type="button" class="btn-oido" id="btn-oido" hidden aria-pressed="false" title="Responder hablando">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg><span>Responder hablando</span></button>
+    <span class="dialogo-pista" id="dialogo-pista" role="status"></span>
+  </div>
+</section>
 
 <!-- ====================== MEDICIONES ====================== -->
 <main id="vista-mediciones" class="vista">
@@ -248,7 +241,7 @@
 <div id="fin-clase" class="fin-clase oculto" role="dialog" aria-modal="true">
   <div class="fin-caja">
     <div class="fin-kanji">押忍</div>
-    <h2>Clase completada</h2>
+    <h2>Tu comentario</h2>
     <p id="fin-frase">Todo trabajo tiene su recompensa.</p>
     <div class="fin-datos">
       <div><b id="fin-minutos">60</b><span>minutos</span></div>
@@ -278,17 +271,27 @@
       </div>
     </form>
 
-    <button class="btn-cta" onclick="cerrarFin()">Oss <span class="kanji-btn">礼</span></button>
+    <button class="btn-cta" onclick="cerrarFin()">Volver con el sensei <span class="kanji-btn">礼</span></button>
   </div>
 </div>
 
 <script src="vendor/three.min.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
-<script src="assets/modelos.js?v=10"></script>
-<script src="assets/personajes-extra.js?v=10"></script>
-<script src="js/figuras.js?v=10"></script>
-<script src="js/ejercicios.js?v=10"></script>
-<script src="js/escena3d.js?v=10"></script>
-<script src="js/app.js?v=10"></script>
+<script src="assets/modelos.js?v=11"></script>
+<script src="assets/personajes-extra.js?v=11"></script>
+<script src="assets/texturas.js?v=11"></script>
+<script src="assets/humanos/sensei.js?v=11"></script>
+<script src="assets/humanos/mujer.js?v=11"></script>
+<script src="assets/humanos/companero.js?v=11"></script>
+<script src="assets/humanos/hombre.js?v=11"></script>
+<script src="assets/voz/indice.js?v=11"></script>
+<script src="js/figuras.js?v=11"></script>
+<script src="js/ejercicios.js?v=11"></script>
+<script src="js/humano.js?v=11"></script>
+<script src="js/escena3d.js?v=11"></script>
+<script src="js/sonido.js?v=11"></script>
+<script src="js/voz.js?v=11"></script>
+<script src="js/sensei.js?v=11"></script>
+<script src="js/app.js?v=11"></script>
 </body>
 </html>

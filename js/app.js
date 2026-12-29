@@ -3,14 +3,16 @@
    ============================================================ */
 
 /* ---------------- Navegación entre vistas ---------------- */
-function irA(vista){
+function irA(vista, motivo){
   document.querySelectorAll('.vista').forEach(v=>v.classList.remove('activa'));
   document.getElementById('vista-'+vista).classList.add('activa');
   document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('activa', b.dataset.vista===vista));
   document.body.classList.toggle('en-clase', vista==='clase');
   window.scrollTo(0,0);
-  if(vista==='inicio'){ renderInicio(); montarPortada(); }
-  else if(HAY_3D && vista!=='clase') Dojo3D.detener();      // fuera de la portada y la clase, la GPU descansa
+  document.body.classList.toggle('en-dojo', vista==='inicio');
+  if(vista!=='inicio' && vista!=='clase'){ Sensei.cortar(); volumenJardin(0,0); }
+  if(vista==='inicio') Sensei.volver(motivo);
+  else if(HAY_3D && vista!=='clase') Dojo3D.detener();      // fuera del dojo, la GPU descansa
   if(vista==='mediciones') renderMediciones();
   if(vista==='biblioteca') renderBiblioteca();
 }
@@ -18,78 +20,7 @@ function irA(vista){
 /* ¿Hay WebGL? Se comprueba UNA vez (crear lienzos de prueba repetidamente fuga contextos) */
 const HAY_3D = (typeof Dojo3D!=='undefined') && Dojo3D.disponible();
 
-/* Portada: el dojo vivo con el personaje meditando, la cámara paseando despacio */
-function montarPortada(){
-  if(!HAY_3D) return;
-  const cont = document.getElementById('portada-3d');
-  Dojo3D.montarAmbiente(cont, fondoGuardado==='zen'?'madera':fondoGuardado, personajeGuardado);
-  requestAnimationFrame(()=>Dojo3D.resize());
-}
-
-/* ============================================================
-   INICIO — tarjetas de rutina y estadísticas
-   ============================================================ */
-const COLOR_ARTE = {karate:'#e64d36', karate_kumite:'#f0713f', karate_cuerpo:'#c9402b', muaythai:'#d9b25f', taekwondo:'#6f8fd0', kenjutsu:'#8fae6b'};
-function renderInicio(){
-  // tarjetas (clases generales y disciplinas marciales por separado)
-  const tarjeta = (k,r)=>`
-    <button class="tarjeta${r.arte?' tarjeta-arte':''}" onclick="iniciarClase('${k}')" style="--color-arte:${COLOR_ARTE[k]||'var(--kin)'}">
-      ${r.arte?'<span class="obi" aria-hidden="true"></span>':''}
-      <span class="kanji" aria-hidden="true">${r.kanji}</span>
-      <span class="dur">${duracionRutina(r)}</span>
-      <h3>${r.nombre}</h3>
-      <p>${r.desc}</p>
-      <span class="tarjeta-meta"><span>${resumenRutina(r)}</span><span class="tarjeta-fig" aria-hidden="true">${figuraSVG(FIGURA_TARJETA[k]||'respiracion')}</span></span>
-    </button>`;
-  renderNivel();
-  const entradas = Object.entries(RUTINAS);
-  document.getElementById('tarjetas-rutinas').innerHTML =
-    entradas.filter(([,r])=>!r.arte).map(([k,r])=>tarjeta(k,r)).join('');
-  document.getElementById('tarjetas-artes').innerHTML =
-    entradas.filter(([,r])=>r.arte).map(([k,r])=>tarjeta(k,r)).join('');
-
-  // estadísticas
-  const ses = leerSesiones();
-  const minutos = ses.reduce((a,s)=>a+(s.minutos||0),0);
-  document.getElementById('stat-sesiones').textContent = ses.length;
-  document.getElementById('stat-minutos').textContent = minutos;
-  document.getElementById('stat-racha').textContent = calcularRacha(ses);
-}
-
-/* Selector de nivel (se recuerda en el navegador y vale para todas las clases) */
-function renderNivel(){
-  const cont = document.getElementById('selector-nivel'); if(!cont) return;
-  const N = NIVELES[nivelActual];
-  cont.innerHTML = `
-    <div class="niveles" role="radiogroup" aria-label="Nivel de la clase">
-      ${Object.entries(NIVELES).map(([k,n])=>`
-        <button type="button" role="radio" aria-checked="${k===nivelActual}" class="nivel${k===nivelActual?' on':''}" onclick="cambiarNivel('${k}')">
-          <span class="nivel-kanji" aria-hidden="true">${n.kanji}</span><b>${n.nombre}</b></button>`).join('')}
-    </div>
-    <p class="nivel-desc"><b>${N.icono} ${N.nombre}.</b> ${N.desc}</p>`;
-}
-function cambiarNivel(k){
-  if(!NIVELES[k] || k===nivelActual) return;
-  nivelActual = k; localStorage.setItem('dojo_nivel', k);
-  renderInicio();
-}
-
-/* Figura que ilustra cada clase en su tarjeta, y resumen (técnicas y pausas de agua) */
-const FIGURA_TARJETA = {completa:'patada', express:'jumping', suelo:'flexion', sorprende:'burpee',
-  karate:'puno', karate_kumite:'patada_lateral', karate_cuerpo:'flexion', muaythai:'rodillazo', taekwondo:'roundhouse', kenjutsu:'espada'};
-function resumenRutina(r){
-  if(r.generar) return 'Al azar · 1 pausa';
-  const pasos = construirTimeline(itemsDeRutina(r), null, r);
-  const n = pasos.filter(p=>p.tipo==='ejercicio').length, d = pasos.filter(p=>p.tipo==='descanso').length;
-  return `${n} técnicas · ` + (d ? `${d} pausa${d>1?'s':''}` : 'sin pausa');
-}
-/* Duración real de la clase en el nivel elegido (se calcula de la línea de tiempo) */
-function duracionRutina(r){
-  if(r.generar) return r.dur || '';
-  const seg = construirTimeline(itemsDeRutina(r), null, r).reduce((a,p)=>a+p.dur,0);
-  return `≈ ${Math.round(seg/60)} min`;
-}
-
+/* Duración y contenido de cada clase los cuenta el sensei (js/sensei.js); aquí, las estadísticas */
 function calcularRacha(ses){
   if(!ses.length) return 0;
   const dias = [...new Set(ses.map(s=>s.fecha))].sort().reverse();
@@ -116,8 +47,8 @@ let estado = { pasos:[], i:0, restante:0, intervalo:null, pausado:false, rutina:
 let vozActiva = localStorage.getItem('dojo_voz')!=='off';
 
 /* Voz híbrida. Orden de preferencia:
-   1) Voz del NAVEGADOR en español (la de Chrome/Safari): mejor calidad. Se prioriza
-      una local (offline) pero, si no hay, se usa cualquiera en español del navegador.
+   1) Voz del NAVEGADOR en español: se puntúan y gana la más natural (buena local, o una
+      neuronal/Google si hay red). Las de red envían el texto al fabricante del navegador.
    2) Si la del navegador falla al hablar (p. ej. voz de servidor sin internet) o no
       hay ninguna en español, se cae al motor propio (meSpeak/eSpeak) de vendor/mespeak,
       que suena más robótico pero funciona SIEMPRE sin conexión. */
@@ -128,8 +59,12 @@ let colaOffline = [];          // avisos en espera mientras carga el motor
 function detectarVozNativa(){
   if(!('speechSynthesis' in window)) return;
   const es = speechSynthesis.getVoices().filter(v => /^es(\b|[-_])/i.test(v.lang));
-  // 1º una local (offline, buena calidad); 2º cualquier voz en español del navegador
-  vozNativa = es.find(v => v.localService) || es[0] || null;
+  // Que suene a persona: 1º una buena voz local, 2º una natural del navegador si hay red, 3º cualquiera.
+  // A igualdad, una grave, que es la que le va a este sensei.
+  const puntos = v => (/espeak|compact|eloquence/i.test(v.name+v.voiceURI) ? -6 : 0) + (v.localService ? 3 : navigator.onLine ? 2 : -8)
+    + (/natural|premium|enhanced|neural|siri/i.test(v.name) ? 4 : /google/i.test(v.name) ? 2 : 0)
+    + (/jorge|diego|álvaro|alvaro|pablo|juan|raúl|raul|enrique|carlos|andrés|gonzalo|lorenzo|tomás|male\b/i.test(v.name) && !/female/i.test(v.name) ? 2 : 0);
+  vozNativa = es.sort((a,b)=>puntos(b)-puntos(a))[0] || null;
 }
 if('speechSynthesis' in window){
   detectarVozNativa();
@@ -154,7 +89,7 @@ const eligeFrase = arr => arr[Math.floor(Math.random()*arr.length)];
 
 /* Programa los avisos de voz que se irán diciendo mientras corre el tiempo */
 function construirCues(p){
-  const cues = [];
+  const cues = [], animo = ()=>{ const f=eligeFrase(FRASES.animo); return Sensei.nombre && Math.random()<0.3 ? Sensei.nombre+'. '+f : f; };
   if(p.tipo==='ejercicio' && p.ej.reaccion){        // reacción: golpea solo a la voz, a ritmo irregular
     cues.push({at:3, txt:'En guardia, relajado. Golpea solo cuando oigas: ¡ya!'});
     for(let t=8; t<p.dur-3; t+=1.5+Math.random()*3.5) cues.push({at:t, txt:'¡Ya!'});
@@ -166,7 +101,7 @@ function construirCues(p){
     ej.instrucciones.slice(0,3).forEach((t,k)=>cues.push({at:c*2.5*(k+1), txt:t}));     // detalles antes de la primera decena
     for(let k=10; k<n; k+=10){
       cues.push({at:c*k, txt:'Van '+(DECENAS[k]||k)+(k*2===n?'. Mitad':'')});
-      if(k+5<n-5) cues.push({at:c*(k+5), txt: k===10 ? ej.respiracion : eligeFrase(FRASES.animo)});
+      if(k+5<n-5) cues.push({at:c*(k+5), txt: k===10 ? ej.respiracion : animo()});
     }
     if(n>=15) cues.push({at:c*(n-5), txt:'Quedan cinco, no aflojes'});
     return cues.filter(q=>q.at<p.dur-1).sort((a,b)=>a.at-b.at);
@@ -174,11 +109,11 @@ function construirCues(p){
   if(p.tipo==='ejercicio'){
     const ej=p.ej, dur=p.dur;
     let base = [];
-    base.push(p.reps ? `${p.reps} repeticiones${ej.pesas?', con pesas':''}` : 'Mantén el ritmo');
+    base.push(p.reps ? `${p.reps} repeticiones${ej.pesas?'. Con pesas':''}` : 'Mantén el ritmo');
     if(p.modo && MODOS[p.modo]) base.push(MODOS[p.modo].cue);      // despacio / velocidad / kime
     if(ej.espacio) base.push('Asegúrate de tener unos dos metros libres al frente');
     ej.instrucciones.forEach(t=>base.push(t));      // los detalles, leídos uno a uno
-    base.push(eligeFrase(FRASES.animo));
+    base.push(animo());
     base.push('🫁'+ej.respiracion);
     // limitar densidad según la duración (deja ~6s al final)
     const maxN = Math.max(2, Math.floor((dur-6)/4));
@@ -190,21 +125,20 @@ function construirCues(p){
     });
     if(dur>=12) cues.push({at:dur-5, txt:eligeFrase(FRASES.final)});
   } else if(p.tipo==='descanso'){
-    cues.push({at:4, txt:eligeFrase(FRASES.descanso)});
     if(p.dur>=90) cues.push({at:p.dur-60, txt:'Sigue respirando despacio. Queda un minuto'});
     const sig = estado.pasos[estado.pasos.indexOf(p)+1];
-    if(sig && sig.ej) cues.push({at:p.dur-10, txt:'Diez segundos. Vuelve a tu sitio para '+sig.ej.nombre});
+    if(sig && sig.ej) cues.push({at:p.dur-10, txt:'Diez segundos. Vuelve a tu sitio. Siguiente: '+sig.ej.nombre+'.'});
   }
   return cues.sort((a,b)=>a.at-b.at);
 }
 let usar3D = false;
-let fondoGuardado = localStorage.getItem('dojo_fondo')||'madera';
-let personajeGuardado = localStorage.getItem('dojo_personaje')||'karateka';
+let fondoGuardado = localStorage.getItem('dojo_fondo')||'auto';
+let personajeGuardado = localStorage.getItem('dojo_personaje')||'sensei';
 if(typeof Dojo3D!=='undefined'){                    // claves de versiones anteriores → valores actuales
-  if(!Dojo3D.fondos[fondoGuardado] || Dojo3D.fondos[fondoGuardado].oculto) fondoGuardado='madera';
-  if(!Dojo3D.personajes[personajeGuardado]) personajeGuardado='karateka';
+  if(!Dojo3D.fondos[fondoGuardado] || Dojo3D.fondos[fondoGuardado].oculto) fondoGuardado='auto';      // 'auto' = según tu hora
+  if(!Dojo3D.personajes[personajeGuardado]) personajeGuardado='sensei';
 }
-let hudMinimo = localStorage.getItem('dojo_hud')==='min';
+let hudMinimo = localStorage.getItem('dojo_hud')!=='full';           // por defecto, solo el dojo y lo imprescindible
 
 /* Pinta la figura del paso actual: 3D si hay WebGL, si no SVG de respaldo */
 function pintarFigura(arquetipo, arte, tempo, p){
@@ -326,32 +260,52 @@ function iniciarClase(key){
   const r = RUTINAS[key];
   iniciarAudio();           // desbloquea audio con el gesto del usuario
   taiko();                  // el tambor abre la clase
-  // las puertas shoji se cierran, cambia la escena detrás y se abren sobre el dojo
-  cerrarShoji(()=>{
+  const alAire = HAY_3D && fondoGuardado!=='auto' && !Dojo3D.fondos[fondoGuardado].paredes;
+  const empezar = ()=>{
     estado.pasos = construirTimeline(itemsDeRutina(r), null, r);
     estado.i = 0;
     estado.pausado = false;
+    document.getElementById('btn-pausa').textContent = '⏸';
     estado.rutina = {key, nombre:r.nombre, nivel:nivelActual, suelo:!!r.suelo};
     actualizarBotonVoz();
     aplicarHud();
     irA('clase');
-    // Escena 3D (con respaldo a SVG si el dispositivo no soporta WebGL)
+    // La misma escena de la conversación: caminas a tu puesto sin cortes (SVG si no hay WebGL)
     usar3D = HAY_3D;
     document.getElementById('btn-fondo').style.display = usar3D?'':'none';
     document.getElementById('btn-personaje').style.display = usar3D?'':'none';
     if(usar3D){
-      Dojo3D.init(document.getElementById('figura'));
-      Dojo3D.vistaClase();                 // cámara fija de clase (por si venías del visor de la Biblioteca)
-      Dojo3D.setPersonaje(personajeGuardado);
-      Dojo3D.setFondo(fondoGuardado);
-      Dojo3D.arrancar();
-      requestAnimationFrame(()=>Dojo3D.resize());
+      Dojo3D.visita.mudar(document.getElementById('figura'));
+      if(alAire) Dojo3D.setFondo(fondoGuardado);
+      Dojo3D.visita.clase();
+      volumenJardin(alAire?0.4:0.10, alAire?1:0);
     }
-    document.getElementById('paso-total').textContent = estado.pasos.filter(p=>p.tipo==='ejercicio').length;
     cargarPaso(0, true);
     arrancarReloj();
-  });
+    pantallaDespierta(true);
+    despertarHud();
+  };
+  if(alAire) cerrarShoji(empezar); else empezar();      // al jardín se sale cruzando las puertas
 }
+
+/* La pantalla no se apaga mientras entrenas (si el navegador lo permite) */
+let bloqueoPantalla = null;
+async function pantallaDespierta(si){
+  try{
+    if(si && navigator.wakeLock) bloqueoPantalla = await navigator.wakeLock.request('screen');
+    else if(!si && bloqueoPantalla){ const b = bloqueoPantalla; bloqueoPantalla = null; await b.release(); }
+  }catch(e){}
+}
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && document.body.classList.contains('en-clase')) pantallaDespierta(true); });
+
+/* Mientras no tocas nada, los controles se desvanecen y queda solo el dojo */
+let relojQuieto = null;
+function despertarHud(){
+  document.body.classList.remove('quieto');
+  clearTimeout(relojQuieto);
+  relojQuieto = setTimeout(()=>{ if(document.body.classList.contains('en-clase') && !estado.pausado) document.body.classList.add('quieto'); }, 4000);
+}
+['pointermove','pointerdown','keydown','focusin'].forEach(ev=>document.addEventListener(ev, despertarHud, {passive:true}));
 
 /* Puertas shoji: se cierran (cb en el momento oscuro) y se vuelven a abrir */
 function cerrarShoji(cb){
@@ -377,10 +331,12 @@ function aplicarHud(){
 document.addEventListener('keydown', e=>{
   if(!document.body.classList.contains('en-clase')) return;
   if(e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
-  if(e.code==='Space'){ e.preventDefault(); alternarPausa(); }
+  if(Sensei.consultando && e.key.toLowerCase()!=='s') return;        // el teclado es de la conversación
+  if(e.code==='Space'){ if(/BUTTON/.test(e.target.tagName||'')) return; e.preventDefault(); alternarPausa(); }
   else if(e.key==='ArrowRight') pasoSiguiente();
   else if(e.key==='ArrowLeft') pasoAnterior();
   else if(e.key.toLowerCase()==='h') alternarHud();
+  else if(e.key.toLowerCase()==='s') Sensei.consultar();
 });
 
 function arrancarReloj(){
@@ -395,8 +351,11 @@ function tic(){
   const dur = estado.pasos[estado.i].dur;
   const transcurrido = dur - estado.restante;
   while(estado.cues.length && transcurrido >= estado.cues[0].at){
-    anunciar(estado.cues.shift().txt);
+    const aviso = estado.cues.shift();
+    if(!Sensei.hablando) anunciar(aviso.txt);          // si está conversando contigo, no se interrumpe a sí mismo
   }
+  if(estado.restante===6) document.body.classList.remove('ojos-cerrados');
+  if(estado.pasos[estado.i].tipo==='descanso' && transcurrido===9 && dur>=45) Sensei.comoVas();
   if(estado.restante <= 3 && estado.restante > 0) golpeMadera();
   if(estado.restante <= 0){
     campana();
@@ -407,9 +366,12 @@ function tic(){
 }
 
 function cargarPaso(i, anunciar){
+  Sensei.cerrarEnClase();
   estado.i = i;
   const p = estado.pasos[i];
   estado.restante = p.dur;
+  document.body.classList.toggle('ojos-cerrados', p.tipo==='ejercicio' && /^mokuso/.test(p.ej.id) && p.dur>15);   // cierras los ojos con él
+  if(HAY_3D) Dojo3D.visita.marcial(p.tipo==='ejercicio' && (p.ej.categoria==='marcial' || !!p.ej.arte));
 
   const chip = document.getElementById('chip-categoria');
   const nombre = document.getElementById('ejercicio-nombre');
@@ -427,7 +389,7 @@ function cargarPaso(i, anunciar){
     const ej = p.ej, cat = CATEGORIAS[ej.categoria];
     chip.textContent = cat.nombre;
     chip.style.display='';
-    pintarFigura(ej.arquetipo, ej.arte, p.tempo, p);
+    repintarFigura(p);
     nombre.textContent = nombrePaso(p);
     meta.innerHTML = etiquetaPaso(p) + (ej.pesas? ' &nbsp;·&nbsp; 🏋️ con pesas':'') + (ej.espacio? ' &nbsp;·&nbsp; ↔️ necesita espacio':'');
     instr.innerHTML = ej.instrucciones.map(t=>`<li>${t}</li>`).join('');
@@ -436,8 +398,8 @@ function cargarPaso(i, anunciar){
   }
   else if(p.tipo==='prep'){
     chip.style.display='none';
-    pintarFigura('respiracion', null, 1);
-    nombre.textContent = 'Prepárate';
+    repintarFigura(p);
+    nombre.textContent = 'Rei. Saludamos';
     meta.textContent = `La clase comienza… · Nivel ${NIVELES[nivelActual].nombre.toLowerCase()}`;
     instr.innerHTML = (estado.rutina && estado.rutina.suelo)
       ? '<li>Solo necesitas el suelo: una esterilla o toalla, si tienes</li><li>Deja el agua a mano</li><li>Respira y enfoca</li>'
@@ -451,7 +413,7 @@ function cargarPaso(i, anunciar){
     chip.textContent = p.lado ? 'Cambia de lado' : 'Siguiente';
     chip.style.display='';
     // se suelta y sacude (en las rutinas de suelo descansa sentado: no hay que levantarse); la técnica arranca con el «¡ya!»
-    pintarFigura((estado.rutina && estado.rutina.suelo) ? 'meditacion' : 'soltar', null, 1);
+    repintarFigura(p);
     if(ej){
       nombre.textContent = nombrePaso(sigP);
       meta.innerHTML = 'Colócate · ' + etiquetaPaso(sigP) + (ej.pesas? ' &nbsp;·&nbsp; 🏋️ con pesas':'') + (ej.espacio? ' &nbsp;·&nbsp; ↔️ necesita espacio':'');
@@ -464,7 +426,7 @@ function cargarPaso(i, anunciar){
   else { // descanso largo (cada 20–30 min de trabajo)
     chip.textContent = 'Descanso';
     chip.style.display='';
-    pintarFigura('meditacion', null, 1);
+    repintarFigura(p);
     nombre.textContent = 'Pausa para el agua';
     meta.textContent = `${Math.round(p.dur/60)} min · llevas ${minutosHechos(i)} min de clase`;
     instr.innerHTML = '<li>Bebe agua a sorbos pequeños</li><li>Camina un poco y sacude brazos y piernas</li><li>Seca el sudor de manos y cara</li><li>Si quieres seguir ya, pulsa ⏭</li>';
@@ -477,6 +439,46 @@ function cargarPaso(i, anunciar){
   pintarProgreso();
   estado.cues = construirCues(p);           // programa los avisos de voz del paso
   if(anunciar) anunciarPaso(p, proximo);
+}
+
+/* Lo que hace el sensei en cada paso */
+function repintarFigura(p){
+  if(!p) return;
+  if(p.tipo==='ejercicio'){
+    if(usar3D && /^mokuso/.test(p.ej.id)) pintarFigura('seiza', null, 1);              // mokusō: se sienta en seiza contigo
+    else pintarFigura(p.ej.arquetipo, p.ej.arte, p.tempo, p);
+  }
+  else if(p.tipo==='cambio') pintarFigura((estado.rutina && estado.rutina.suelo) ? 'meditacion' : 'soltar', null, 1);
+  else if(p.tipo==='prep' && usar3D){                                                 // se saludan: él se inclina y tú también
+    pintarFigura('saludo', null, 1); roce();
+    setTimeout(()=>Dojo3D.visita.reverencia(0.42, 3.2), 250);
+    setTimeout(()=>{ if(estado.pasos[estado.i]===p && document.body.classList.contains('en-clase') && !Sensei.consultando) pintarFigura('hablar', null, 1); }, 3400);
+  }
+  else if(p.tipo==='descanso' && usar3D) pintarFigura(p.dur>=45 ? 'escuchar' : 'soltar', null, 1);
+  else pintarFigura(p.tipo==='prep' ? 'respiracion' : 'meditacion', null, 1);
+}
+
+/* El alumno le pide al sensei otro ritmo: se aplica al paso en curso y a todo lo que queda */
+function ajustarRitmo(f){
+  estado.pasos.forEach((p,k)=>{
+    if(k<estado.i) return;
+    if(p.tipo==='cambio' && k>estado.i) p.dur = Math.max(4, Math.min(25, Math.round(p.dur*(f>1?1.3:0.75))));
+    if(p.tipo!=='ejercicio') return;
+    if(p.ciclo){ if(k===estado.i) return; p.ciclo *= f; p.dur = Math.round(p.reps*p.ciclo); }
+    p.tempo = Math.max(0.5, Math.min(2.4, p.tempo*f));
+  });
+}
+/* Pausa de agua pedida por el alumno: al volver, se termina lo que quedaba del ejercicio */
+function meterDescanso(seg){
+  const p = estado.pasos[estado.i], extra = [{tipo:'descanso', dur:seg, bloque:'Descanso · agua'}];
+  if(p.tipo==='ejercicio' && estado.restante>=10) extra.push(p.ciclo ? Object.assign({}, p, {reps:Math.max(1,Math.ceil(estado.restante/p.ciclo)), dur:estado.restante, repite:true}) : Object.assign({}, p, {dur:estado.restante, repite:true}));
+  estado.pasos.splice(estado.i+1, 0, ...extra);
+  avanzar(1);
+}
+function saltarTecnica(){                                  // salta también el otro lado y sus cambios
+  const ej = estado.pasos[estado.i].ej; let k = estado.i+1;
+  while(ej && k<estado.pasos.length-1 && (estado.pasos[k].ej===ej || (estado.pasos[k].tipo==='cambio' && estado.pasos[k].lado))) k++;
+  avanzar(k-estado.i);
 }
 
 function pintarContador(){
@@ -497,8 +499,8 @@ function pintarContador(){
 }
 
 function pintarProgreso(){
-  const ejercicios = estado.pasos.filter(p=>p.tipo==='ejercicio');
-  const hechos = estado.pasos.slice(0,estado.i+1).filter(p=>p.tipo==='ejercicio').length;
+  const cuenta = l => l.filter(p=>p.tipo==='ejercicio' && !p.repite).length, hechos = cuenta(estado.pasos.slice(0,estado.i+1));
+  document.getElementById('paso-total').textContent = cuenta(estado.pasos);
   document.getElementById('paso-actual').textContent = Math.max(1,hechos);
   const pct = (estado.i/(estado.pasos.length-1))*100;
   document.getElementById('progreso-relleno').style.width = pct+'%';
@@ -521,12 +523,6 @@ function proximoEjercicio(i){
     }
   return null;
 }
-function proximoArquetipo(i){
-  for(let k=i+1;k<estado.pasos.length;k++)
-    if(estado.pasos[k].tipo==='ejercicio') return estado.pasos[k].ej.arquetipo;
-  return 'respiracion';
-}
-
 function avanzar(dir){
   const nuevo = estado.i + dir;
   if(nuevo >= estado.pasos.length){ terminarClase(true); return; }
@@ -540,27 +536,38 @@ function alternarPausa(){
   estado.pausado = !estado.pausado;
   document.getElementById('btn-pausa').textContent = estado.pausado ? '▶' : '⏸';
   if(estado.pausado) detenerVoz();
+  document.body.classList.remove('ojos-cerrados');
+  despertarHud();
 }
 
 function terminarClase(completada){
   clearInterval(estado.intervalo);
   detenerVoz();
+  pantallaDespierta(false);
+  document.body.classList.remove('quieto','ojos-cerrados');
   if(completada){
     const minutos = Math.round(estado.pasos.reduce((a,p)=>a+p.dur,0)/60);
     registrarSesion(estado.rutina, minutos);
-    const frase = eligeFrase(FRASES.fin);
+    const racha = calcularRacha(leerSesiones()), tecnicas = estado.pasos.filter(p=>p.tipo==='ejercicio' && !p.repite).length;
     taiko(); setTimeout(campana, 350);
-    anunciar('Clase terminada. '+frase+'. Oss.');
-    document.getElementById('fin-frase').textContent = frase+'.';
+    document.getElementById('fin-frase').textContent = eligeFrase(FRASES.fin)+'.';
     document.getElementById('fin-minutos').textContent = minutos;
-    document.getElementById('fin-ejercicios').textContent = estado.pasos.filter(p=>p.tipo==='ejercicio').length;
-    document.getElementById('fin-racha').textContent = calcularRacha(leerSesiones());
-    prepararOpinion();
-    document.getElementById('fin-clase').classList.remove('oculto');
-    return;                              // el dojo sigue detrás hasta que saludas (Oss)
+    document.getElementById('fin-ejercicios').textContent = tecnicas;
+    document.getElementById('fin-racha').textContent = racha;
+    volverAlDojo();
+    Sensei.despedida({key:estado.rutina.key, minutos, tecnicas, racha});      // se despide hablando contigo
+    return;
   }
-  irA('inicio');
+  volverAlDojo('clase');
 }
+/* De la clase a la conversación, sin salir de la sala */
+function volverAlDojo(motivo){
+  if(HAY_3D && !Dojo3D.fondos[Dojo3D.fondo].paredes) Dojo3D.setFondo(Sensei.ambiente());
+  if(motivo) return irA('inicio', motivo);
+  document.querySelectorAll('.vista').forEach(v=>v.classList.toggle('activa', v.id==='vista-inicio'));
+  document.body.classList.remove('en-clase'); document.body.classList.add('en-dojo');
+}
+function abrirComentario(){ prepararOpinion(); document.getElementById('fin-clase').classList.remove('oculto'); }
 /* ---------------- Opinión del alumno tras la clase ----------------
    Sin servidor: la opinión se guarda en localStorage y, al enviar, se abre
    un issue de GitHub ya rellenado para que el alumno lo publique.        */
@@ -568,7 +575,8 @@ const REPO_OPINION = 'https://github.com/arigatodon/dojo/issues/new';
 const LS_OPINION = 'dojo_opiniones';
 const opinion = {estrellas:0, intensidad:null};
 function prepararOpinion(){
-  opinion.estrellas = 0; opinion.intensidad = null;
+  const ult = leerOpiniones().pop();
+  opinion.estrellas = 0; opinion.intensidad = (ult && estado.rutina && ult.fecha===estado.rutina.fin && ult.intensidad) || null;
   document.getElementById('opinion-texto').value = '';
   document.getElementById('opinion-nota').textContent = 'Se abre GitHub para publicarlo. También queda guardado aquí.';
   document.getElementById('opinion-enviar').disabled = false;
@@ -588,6 +596,15 @@ document.addEventListener('click', e=>{
   const chip = e.target.closest('.chips-opinion button');
   if(chip){ opinion.intensidad = opinion.intensidad===chip.dataset.i ? null : chip.dataset.i; pintarOpinion(); }
 });
+function leerOpiniones(){ try{ return JSON.parse(localStorage.getItem(LS_OPINION))||[]; }catch(e){ return []; } }
+/* Una opinión por clase: lo que le dices al sensei y, si quieres, el comentario escrito */
+function guardarOpinion(datos){
+  const l = leerOpiniones(), id = estado.rutina && estado.rutina.fin || (estado.rutina ? (estado.rutina.fin = new Date().toISOString()) : new Date().toISOString());
+  let o = l.find(x=>x.fecha===id);
+  if(!o){ o = {fecha:id, clase:(estado.rutina && estado.rutina.nombre)||'Clase', nivel:(estado.rutina && estado.rutina.nivel)||nivelActual, minutos:+document.getElementById('fin-minutos').textContent||0}; l.push(o); }
+  Object.entries(datos).forEach(([k,v])=>{ if(v) o[k]=v; });
+  try{ localStorage.setItem(LS_OPINION, JSON.stringify(l.slice(-50))); }catch(e){}
+}
 function enviarOpinion(ev){
   ev.preventDefault();
   const texto = document.getElementById('opinion-texto').value.trim();
@@ -596,10 +613,7 @@ function enviarOpinion(ev){
   const INT = {suave:'Suave', justa:'Justa', dura:'Muy dura'};
   const clase = (estado.rutina && estado.rutina.nombre) || 'Clase';
   const minutos = document.getElementById('fin-minutos').textContent;
-  const registro = {fecha:new Date().toISOString(), clase, minutos:+minutos||0,
-                    estrellas:opinion.estrellas, intensidad:opinion.intensidad, texto};
-  try{ const prev = JSON.parse(localStorage.getItem(LS_OPINION)||'[]'); prev.push(registro);
-       localStorage.setItem(LS_OPINION, JSON.stringify(prev.slice(-50))); }catch(e){}
+  guardarOpinion({estrellas:opinion.estrellas, intensidad:opinion.intensidad, texto});
   const titulo = `Opinión: ${clase}` + (opinion.estrellas ? ` · ${'★'.repeat(opinion.estrellas)}` : '');
   const cuerpo = [
     `**Clase:** ${clase} (${minutos} min) · nivel ${NIVELES[(estado.rutina && estado.rutina.nivel) || nivelActual].nombre}`,
@@ -615,7 +629,7 @@ function enviarOpinion(ev){
 
 function cerrarFin(){
   document.getElementById('fin-clase').classList.add('oculto');
-  irA('inicio');
+  Sensei.volver('comentario');
 }
 
 /* ---------------- Voz del sensei ---------------- */
@@ -626,33 +640,56 @@ function anunciarPaso(p, proximo){
     if(ant && ant.tipo==='cambio') anunciar('¡Ya! '+eligeFrase(FRASES.inicio));
     else anunciar(nombrePaso(p).replace(/ · /g, ', ') + '. ' + eligeFrase(FRASES.inicio));
   }
-  else if(p.tipo==='prep') anunciar('Prepárate. Empezamos con '+(proximo||'la clase')+'. '+eligeFrase(FRASES.inicio));
-  else if(p.tipo==='cambio') anunciar(p.lado ? 'Cambia de lado' : 'Siguiente: '+(proximo||''));
-  else anunciar('Descanso de '+Math.round(p.dur/60)+' minutos. Bebe agua.');
+  else if(p.tipo==='prep'){ anunciar('Kiotsuke. Rei.'); estado.cues.push({at:4, txt:'Onegaishimasu. Empezamos: '+(proximo||'la clase')+'.'}); }
+  else if(p.tipo==='cambio') anunciar(p.lado ? 'Cambia de lado' : 'Siguiente: '+(proximo||'').replace(/ · /g,', ')+'.');
+  else anunciar(uno_de(['Yame. Descansa. Bebe agua.','Yame. Agua. Respira.']));
 }
-function anunciar(texto){
-  if(!vozActiva) return;
+const uno_de = eligeFrase;
+/* Habla el sensei. `fin` se llama cuando termina de decirlo; si la voz está apagada o el navegador
+   no avisa, tras el tiempo que se tarda en leerlo. Mueve la boca y muestra el subtítulo. */
+let turnoVoz = 0, relojVoz = null;
+function anunciar(texto, fin){
+  const m = ++turnoVoz, visual = HAY_3D ? Dojo3D.visita : null, leer = 900+texto.length*52;
+  clearTimeout(relojVoz);
+  const acabar = ()=>{ if(m!==turnoVoz) return; turnoVoz++; clearTimeout(relojVoz); if(visual) visual.hablando(false); if(fin) fin(); };
+  if(visual) visual.hablando(true);
+  subtitular(texto, leer);
+  if(!vozActiva){ relojVoz = setTimeout(acabar, leer); return; }
+  const quien = typeof Sensei!=='undefined' ? Sensei.nombre : '', dura = Voz.duracion(texto, quien);
+  relojVoz = setTimeout(acabar, 2500+Math.max(dura*1000, texto.length*110));          // red de seguridad: hay navegadores que no avisan del final
+  if(Voz.hablar(texto, quien, v=>{ if(visual) visual.boca(v); }, acabar, ()=>{ if(m===turnoVoz) hablarSintetica(texto, acabar, leer, m); })) return;
+  hablarSintetica(texto, acabar, leer, m);
+}
+/* Reserva: si un texto no está grabado, la voz del navegador y, si tampoco, el motor empaquetado */
+function hablarSintetica(texto, acabar, leer, m){
   // reintenta detectar la voz del navegador (getVoices puede llegar vacío al inicio)
   if(vozNativa===null) detectarVozNativa();
-  if(vozNativa) hablarNativo(texto);
-  else hablarOffline(texto);
+  if(vozNativa) hablarNativo(texto, acabar, m);
+  else hablarOffline(texto, acabar, leer);
 }
-function hablarNativo(texto){
+function subtitular(texto, ms){
+  const s = document.getElementById('subtitulo');
+  if(!s || document.getElementById('dialogo').classList.contains('ver')) return;
+  s.textContent = texto; s.classList.add('ver');
+  clearTimeout(s._t); s._t = setTimeout(()=>s.classList.remove('ver'), Math.max(2200, ms+700));
+}
+function hablarNativo(texto, fin, m){
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(texto);
-  u.voice = vozNativa; u.lang = vozNativa.lang || 'es-ES'; u.rate = 1; u.pitch = 1;
+  u.voice = vozNativa; u.lang = vozNativa.lang || 'es-ES'; u.rate = 0.96; u.pitch = 0.88;      // grave y sin prisa
+  u.onend = ()=>fin();
   // si la voz del navegador falla (típico: voz de servidor sin internet), cae al motor offline
-  u.onerror = (e)=>{ if(e && e.error==='interrupted') return;   // 'interrupted' = lo cancelamos nosotros
-    hablarOffline(texto); };
+  u.onerror = (e)=>{ if((e && /interrupted|canceled/.test(e.error)) || m!==turnoVoz) return;   // lo cancelamos nosotros
+    hablarOffline(texto, fin, 900+texto.length*52); };
   speechSynthesis.speak(u);
 }
 
 /* --- Motor de voz offline (meSpeak), cargado solo la primera vez que hace falta --- */
 const OPC_MESPEAK = { amplitude: 100, pitch: 42, speed: 162 };  // tono firme de sensei
-function hablarOffline(texto){
-  if(motorOffline === 'listo'){ meSpeak.stop(); meSpeak.speak(texto, OPC_MESPEAK); return; }
-  if(motorOffline === 'no') return;                       // no se pudo cargar: silencio
-  colaOffline = [texto];                                  // solo interesa el aviso más reciente
+function hablarOffline(texto, fin, leer){
+  if(motorOffline === 'listo'){ meSpeak.stop(); meSpeak.speak(texto, OPC_MESPEAK, ok=>{ if(ok && fin) fin(); }); return; }
+  if(motorOffline === 'no'){ if(fin) setTimeout(fin, leer||1500); return; }          // no se pudo cargar: solo subtítulos
+  colaOffline = [[texto,fin]];                                  // solo interesa el aviso más reciente
   if(motorOffline === 'cargando') return;
   motorOffline = 'cargando';
   cargarScript('vendor/mespeak/mespeak.js', ok1 => {
@@ -665,7 +702,7 @@ function hablarOffline(texto){
         meSpeak.setDefaultVoice(VOZ_OFFLINE_ID);
         motorOffline = 'listo';
         const ult = colaOffline.pop(); colaOffline = [];
-        if(ult) meSpeak.speak(ult, OPC_MESPEAK);
+        if(ult) meSpeak.speak(ult[0], OPC_MESPEAK, ok=>{ if(ok && ult[1]) ult[1](); });
       }catch(e){ motorOffline='no'; colaOffline=[]; }
     });
   });
@@ -677,6 +714,7 @@ function cargarScript(src, cb){
   document.head.appendChild(s);
 }
 function detenerVoz(){
+  turnoVoz++; clearTimeout(relojVoz); Voz.parar(); if(HAY_3D) Dojo3D.visita.hablando(false);
   if('speechSynthesis' in window) speechSynthesis.cancel();
   if(motorOffline === 'listo' && typeof meSpeak!=='undefined') meSpeak.stop();
 }
@@ -684,10 +722,10 @@ function alternarVoz(){
   vozActiva = !vozActiva;
   localStorage.setItem('dojo_voz', vozActiva?'on':'off');
   actualizarBotonVoz();
-  if(!vozActiva) detenerVoz();
+  if(!vozActiva){ detenerVoz(); Sensei.callado(); }
 }
 function actualizarBotonVoz(){
-  document.getElementById('btn-voz').textContent = vozActiva ? '🔊' : '🔇';
+  document.querySelectorAll('[data-voz]').forEach(b=>{ b.textContent = vozActiva ? '🔊' : '🔇'; });
 }
 
 /* ---------------- Fondo / personaje 3D ---------------- */
@@ -709,64 +747,6 @@ function mostrarToast(txt){
   clearTimeout(t._tm); t._tm = setTimeout(()=>t.classList.remove('ver'), 1600);
 }
 window.addEventListener('resize', ()=>{ if(typeof Dojo3D!=='undefined') Dojo3D.resize(); });
-
-/* ---------------- Audio (pitidos) ---------------- */
-let audioCtx = null;
-function iniciarAudio(){
-  try{ if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
-       if(audioCtx.state==='suspended') audioCtx.resume(); }catch(e){}
-}
-/* Instrumentos del dojo, sintetizados (sin archivos de audio) */
-function campana(){                      // rin: cuenco de bronce, parciales que se apagan despacio
-  if(!audioCtx) return;
-  try{
-    const t = audioCtx.currentTime;
-    [[528,1,3.4],[1420,0.42,2.4],[2830,0.16,1.5],[3910,0.07,0.9]].forEach(([f,a,d])=>{
-      const o=audioCtx.createOscillator(), g=audioCtx.createGain();
-      o.type='sine'; o.frequency.value=f;
-      g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.20*a,t+0.008); g.gain.exponentialRampToValueAtTime(0.0001,t+d);
-      o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t+d+0.05);
-    });
-  }catch(e){}
-}
-function taiko(){                        // tambor grave: barrido de tono + golpe de piel
-  if(!audioCtx) return;
-  try{
-    const t = audioCtx.currentTime;
-    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
-    o.type='sine'; o.frequency.setValueAtTime(150,t); o.frequency.exponentialRampToValueAtTime(42,t+0.4);
-    g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.75,t+0.012); g.gain.exponentialRampToValueAtTime(0.0001,t+0.75);
-    o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t+0.8);
-    const n=audioCtx.createBufferSource(), buf=audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate*0.14), audioCtx.sampleRate), d=buf.getChannelData(0);
-    for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);
-    const f=audioCtx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=800;
-    const g2=audioCtx.createGain(); g2.gain.value=0.3;
-    n.buffer=buf; n.connect(f); f.connect(g2); g2.connect(audioCtx.destination); n.start(t);
-  }catch(e){}
-}
-function golpeMadera(){                  // hyōshigi: chasquido de madera para la cuenta 3·2·1
-  if(!audioCtx) return;
-  try{
-    const t = audioCtx.currentTime;
-    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
-    o.type='triangle'; o.frequency.setValueAtTime(1900,t); o.frequency.exponentialRampToValueAtTime(700,t+0.06);
-    g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.28,t+0.004); g.gain.exponentialRampToValueAtTime(0.0001,t+0.11);
-    o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t+0.13);
-  }catch(e){}
-}
-function pitido(freq, dur){
-  if(!audioCtx) return;
-  try{
-    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.frequency.value = freq; o.type='sine';
-    o.connect(g); g.connect(audioCtx.destination);
-    const t = audioCtx.currentTime;
-    g.gain.setValueAtTime(0.0001,t);
-    g.gain.exponentialRampToValueAtTime(0.3,t+0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-    o.start(t); o.stop(t+dur+0.02);
-  }catch(e){}
-}
 
 /* ============================================================
    SESIONES (almacenamiento + estadísticas)
@@ -954,15 +934,6 @@ function cerrarVisor(){
   document.getElementById('visor3d').classList.add('oculto');
   Dojo3D.desmontar();
   editorEstado = null;
-  // si había una clase en curso, devuelve el 3D a su lienzo y su cámara
-  if(usar3D && document.getElementById('vista-clase').classList.contains('activa')){
-    Dojo3D.init(document.getElementById('figura'));
-    Dojo3D.vistaClase();
-    Dojo3D.setPersonaje(personajeGuardado);
-    Dojo3D.setFondo(fondoGuardado);
-    Dojo3D.arrancar();
-    requestAnimationFrame(()=>Dojo3D.resize());
-  } else if(document.getElementById('vista-inicio').classList.contains('activa')) montarPortada();
 }
 
 function construirPanelEditor(ej){
@@ -1072,6 +1043,7 @@ function fechaBonita(iso){
   return `${d} ${meses[+m-1]} ${a}`;
 }
 
-/* Arranque */
-renderInicio();
-montarPortada();
+/* Arranque: apareces en la puerta */
+actualizarBotonVoz();
+Sensei.iniciar();
+irA('inicio');

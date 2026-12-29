@@ -13,19 +13,44 @@ fuerza, core, movilidad y respiración. Funciona **sin internet** y guarda todo 
 1. Descarga o clona la carpeta del proyecto.
 2. Abre `index.html` en cualquier navegador (móvil, tablet o PC) con **doble clic**.
    No necesita instalación, servidor ni conexión.
-3. Elige una clase y sigue al sensei: timer, voz y personaje 3D te guían paso a paso.
+3. Estás en la puerta del dojo. **Toca para entrar**: caminas hasta la entrada, saludas y el
+   sensei te recibe. No hay menú: hablas con él y de esa conversación sale la clase.
 
 > 💡 **En el móvil:** ábrela en Chrome/Safari y usa "Añadir a pantalla de inicio" para
-> tenerla como una app. Mantén la pantalla encendida durante la clase.
+> tenerla como una app. Durante la clase la pantalla se mantiene encendida si el navegador lo permite.
 
-### Elige tu nivel
-Arriba de las clases hay un selector de **nivel** que vale para todas y se recuerda en tu
-navegador. La clase es la misma; cambia la **dosis**, como hace un sensei con cada alumno:
+### Hablar con el sensei
+Todo ocurre **en primera persona**. El sensei pregunta y tú respondes tocando una opción, con las
+teclas `1`–`9` o, si quieres, **hablando** (🎙 «Responder hablando»).
+
+- **La primera vez** te pregunta tu nombre (queda en una tablilla de la pared) y tu experiencia.
+- **«Quiero entrenar. Elige tú»**: pregunta cómo llega tu cuerpo y cuánto tiempo tienes, y propone
+  una clase teniendo en cuenta las últimas que hiciste. Con cansancio baja la exigencia solo ese día.
+- **«Ya sé qué quiero practicar»**: eliges el arte y la clase.
+- **Si algo te duele**, no te empuja: baja el ritmo o te propone solo respirar.
+- **En plena clase**, el botón **«Sensei…»** (tecla `S`) la detiene para pedir que explique la técnica,
+  ir más despacio o más rápido, agua, avisar de un dolor o terminar. En la pausa de agua pregunta
+  él, y ajusta el ritmo de lo que queda.
+- **Al terminar** pregunta cómo la sentiste. Tras dos clases seguidas muy duras (o muy suaves) en
+  el mismo nivel, propone cambiarlo.
+- En las paredes están los **rollos de técnicas** (biblioteca) y la **vara de medir** (mediciones).
+
+El botón «Avanzar» acorta la entrada, y tocar la pantalla acorta lo que está diciendo.
+
+> **Qué es y qué no es:** la conversación está escrita de antemano, no es una IA: reconoce palabras
+> clave entre las respuestas posibles. El sensei **no te ve**, así que no puede corregir tu postura.
+>
+> **Micrófono:** está apagado hasta que lo activas. El reconocimiento lo hace el navegador, y algunos
+> (Chrome, por ejemplo) envían el audio a sus servidores. Sin conexión, responde tocando.
+
+### Tu nivel
+El sensei fija el **nivel** según tu experiencia y puedes cambiarlo con «Cambiar la exigencia».
+Vale para todas las clases y se recuerda en tu navegador. La clase es la misma; cambia la **dosis**, como hace un sensei con cada alumno:
 
 | | 🌱 Principiante | 🥋 Normal | 🔥 Avanzado |
 |---|---|---|---|
 | Cambio entre técnicas | 15 s (8 s entre lados) | 8 s (5 s) | 5 s (3 s) |
-| Repeticiones | ×0,7 | las de la tarjeta | ×1,25 en el mismo tiempo |
+| Repeticiones | ×0,7 | las de la técnica | ×1,25 en el mismo tiempo |
 | Tempo del personaje | despacio (×1,3) | normal | rápido (×0,8) |
 | Pausa de agua | 90 s cada 10–13 min | 2 min cada 15–20 min | 90 s cada 20–30 min |
 | Bloques extra | — | kime, bloqueos a velocidad, combos largos | + patadas encadenadas, 2.ª serie de kumite |
@@ -86,19 +111,21 @@ incluidas técnicas que **recorren espacio** (marcadas «↔️ necesita espacio
 
 Durante la clase (a pantalla completa, **dentro del dojo 3D**):
 - 🏯 **El dojo**: suelo de madera o tatami, shoji retroiluminados, pilares, kamiza con
-  kakejiku, linternas, polvo flotando en la luz y sombras reales. Cuatro ambientes (🎴):
-  dojo de madera, dojo de noche, sala de tatami y jardín zen.
-- 🚪 Al empezar, las **puertas shoji** se cierran y se abren sobre el dojo; un **taiko**
-  abre la clase, una **campana (rin)** marca cada cambio y un chasquido de madera cuenta
+  kakejiku, linternas, polvo flotando en la luz, reflejos en la madera y sombras reales. La luz
+  sigue **tu hora** (día, atardecer o noche); con 🎴 puedes fijar un ambiente, también la sala de
+  tatami o el jardín zen.
+- 👥 **No entrenas solo**: dos compañeros hacen la clase contigo, y a veces ves tus propios brazos.
+  En el mokusō se te **cierran los ojos**.
+- 🔔 Un **taiko** abre la clase, una **campana (rin)** marca cada cambio y un chasquido de madera cuenta
   3·2·1. Todo sintetizado, sin archivos de audio.
 - ⏱️ **Timer** grande con cuenta regresiva, y arriba el **bloque** de la clase en que estás
   (Kihon, Kata, Core · serie 2/2…).
-- ◧ **Modo inmersivo** (o tecla `H`): oculta la guía y deja solo el dojo, el nombre y el
-  tiempo. Atajos: `espacio` pausa, `←`/`→` cambian de ejercicio.
+- ◧ **Modo inmersivo** (o tecla `H`), activo de entrada: deja solo el dojo, el nombre y el
+  tiempo, y los controles se esconden hasta que tocas o mueves el ratón. Atajos: `espacio` pausa,
+  `←`/`→` cambian de ejercicio, `S` llama al sensei.
 - 🗣️ **Voz del sensei** que anuncia cada ejercicio (botón 🔊/🔇 para silenciar).
-  Funciona **sin internet**: usa una voz del sistema en español si el equipo tiene
-  una instalada; si no hay ninguna, cae a un **motor de voz propio empaquetado**
-  (meSpeak/eSpeak) para que siempre suene, aunque más robótico. Ver más abajo.
+  Está **pregrabada** con un modelo de voz local, así que suena igual en cualquier equipo
+  y **sin internet**. Ver más abajo.
 - 👤 **Personaje 3D** ejecutando la técnica + guía del sensei (forma y respiración).
 - ⏮ ⏸ ⏭ controles para pausar, repetir o saltar. La ✕ cierra la clase.
 - Los ejercicios "por lado" se hacen en dos turnos (derecho / izquierdo).
@@ -120,29 +147,37 @@ Todas las técnicas con su figura y detalle de ejecución. Además:
 ## Estructura del proyecto
 
 ```
-index.html          Estructura y pantallas (portada con el dojo vivo, clase a pantalla completa con HUD)
+index.html          Estructura y pantallas (dojo en primera persona, diálogo, clase con HUD)
 css/estilos.css     Sistema visual (laca, cedro, washi, urushi, pan de oro) + animaciones de las figuras
 vendor/fonts/       Shippori Mincho (títulos) y Zen Kaku Gothic New (texto), subconjunto latino, locales
 vendor/three.min.js Three.js (r128, MIT) — local, para el personaje 3D
 js/figuras.js       Muñecos SVG animados (respaldo y miniaturas de la biblioteca)
-js/escena3d.js      Escena 3D (Three.js): el dojo (texturas procedurales dibujadas en
-                    canvas, sombras, ambientes), personaje articulado con gi, cámara
-                    por modo (clase / portada / visor libre). Técnica marcial con poses
+js/escena3d.js      Escena 3D (Three.js): el dojo (sombras, reflejos, ambientes), fachada, compañeros, personaje
+                    articulado con gi, visita en primera persona (`Dojo3D.visita`)
+                    y visor libre. Técnica marcial con poses
                     por fotogramas clave (guardia → chamber → extensión → recogida)
                     y guardia propia por arte
+js/humano.js        Personas modeladas en Blender, atadas a las articulaciones de la escena
+js/voz.js           Reproduce las frases grabadas y mueve la boca del sensei
 js/ejercicios.js    Biblioteca de ejercicios + definición de las rutinas
+js/sonido.js        Sonidos sintetizados: campana, taiko, pasos, puerta y jardín
+js/sensei.js        El sensei: llegada, conversación, consultas en clase y despedida
 js/app.js           Reproductor de clase, timer, voz, mediciones, estadísticas
+assets/humanos/     Sensei, compañeros y alumno (malla, texturas y formas, en base64)
+assets/texturas.js  Madera, tatami, barro, grava y corteza (en base64)
+assets/voz/         Frases del sensei (mp3) e indice.js
+tools/              Generadores de personas, texturas y voz (no hacen falta para usar la app)
 vendor/mespeak/     Motor de voz offline (meSpeak/eSpeak, GNU GPL): bundle main-thread
                     + datos de voz en español, embebidos para funcionar con file://
 ```
 
-### Voz offline (cómo funciona)
-La voz del sensei es **híbrida**, por orden de preferencia:
-1. **La voz del navegador** en español (la de Chrome/Safari). Se prefiere una **local**
-   (`localService`, offline y de buena calidad); si no hay ninguna local, se usa cualquier
-   voz en español del navegador (p. ej. "Google español", que suena natural pero necesita
-   internet).
-2. Si esa voz **falla al hablar** (típico: voz de servidor sin conexión) o el navegador no
+### Voz del sensei (cómo funciona)
+1. **Voz grabada** (`assets/voz/`). Cada frase se grabó en el equipo con `lfm3-audio` en Ollama.
+   Los nombres propios no están grabados: tu nombre se lee en pantalla, pero no se pronuncia.
+   Si a un texto le falta una frase, se omite solo esa frase.
+2. Si no hay nada grabado para un texto, habla **la voz del navegador** en español, mejor si es
+   local (`localService`).
+3. Si esa voz **falla al hablar** (típico: voz de servidor sin conexión) o el navegador no
    tiene ninguna voz en español, cae automáticamente al motor propio de `vendor/mespeak/`
    (eSpeak compilado a JS, ~1,6 MB), que sintetiza en el equipo. Más robótico, pero
    garantizado sin internet.
@@ -152,15 +187,32 @@ locales, y sus datos van embebidos como objetos JS (no usa XHR ni Web Workers) p
 funcionando con **doble clic** sobre `index.html` (`file://`). Para cambiar a acento
 latinoamericano, pon `VOZ_OFFLINE_ID = 'es-la'` en `js/app.js`. meSpeak/eSpeak son **GNU GPL**.
 
+Para volver a grabar tras cambiar textos (solo graba lo que falta; requiere Ollama y ffmpeg):
+
+```bash
+node tools/frases-voz.js > /tmp/frases.json
+python3 tools/generar-voz.py /tmp/frases.json
+```
+
 ### Personaje 3D
 Durante la clase ves un **personaje 3D** que ejecuta cada movimiento (Three.js, sin
 descargas externas: la librería está en `vendor/`). En la cabecera de la clase:
-- 🎴 cambia el **ambiente** (dojo de madera, dojo de noche, sala de tatami, jardín zen).
+- 🎴 cambia el **ambiente** (según tu hora, dojo de madera, de noche, al atardecer, sala de tatami, jardín zen).
   El «Estudio» neutro se usa solo en el visor de la Biblioteca.
-- 🥷 cambia el **personaje** (karateka, ninja, monje y samurái). Puedes añadir tus propios
+- 🥷 cambia el **personaje** (sensei, karateka, ninja, monje y samurái). Puedes añadir tus propios
   modelos `.glb` (ver más abajo) y se animan por *retargeting*.
-  Los personajes procedurales llevan gi con solapas, mangas anchas, obi anudado, puños,
-  cara y peinado propios; no descargan nada.
+  Son personas modeladas en Blender con MPFB (MakeHuman) y un karategi hecho con simulación de
+  tela. Parpadean, mueven la boca y cierran los puños. Si faltan sus archivos, la app usa el
+  personaje dibujado por código.
+
+Para regenerarlas (Blender 5 con MPFB 2 y los recursos de MakeHuman), por cada persona
+(`sensei`, `hombre`, `mujer`, `companero`):
+
+```bash
+blender -b --python tools/humanos.py -- <recursos> <salida> <persona>
+blender -b --python tools/karategi.py -- <salida> <persona>
+python3 tools/exportar-humano.py <salida> <recursos> <persona>
+```
 
 Los modelos GLB van en `assets/` y además **incrustados en base64** en `assets/modelos.js`
 para que carguen al abrir el index con doble clic (sin servidor).
@@ -238,14 +290,14 @@ La voz del sensei avisa de tener ~2 m libres.
   `'gyaku_zuki:fuerte'` (kime); cambia repeticiones, duración, tempo del personaje y la
   consigna del sensei (`MODOS` en `js/app.js`). Un bloque puede limitarse a ciertos niveles
   (`niveles:['normal','avanzado']`) y tener series distintas por nivel
-  (`rep:{principiante:1, normal:1, avanzado:2}`). La duración de la tarjeta se calcula sola.
+  (`rep:{principiante:1, normal:1, avanzado:2}`). La duración se calcula sola.
   Otras opciones: `'id:der'` / `'id:izq'` hace un solo lado; `seg:30` en un bloque o en la
   rutina pone cada ejercicio **por tiempo** (30 s en cualquier nivel); `cambio:{principiante:15,
   normal:12, avanzado:10}` fija el descanso entre ejercicios; `suelo:true` hace que el personaje
   descanse sentado en los cambios. Un ejercicio con `ciclo` (segundos por repetición) se
   **cuenta**: el personaje hace exactamente esas repeticiones y la voz lleva la cuenta.
-- **Opiniones de los alumnos:** al terminar una clase aparece un formulario (estrellas,
-  intensidad y comentario). Se guarda en `localStorage` (`dojo_opiniones`) y al enviarlo
+- **Opiniones de los alumnos:** al terminar una clase el sensei pregunta cómo fue, y «Dejar un
+  comentario» abre un formulario (estrellas, intensidad y texto). Se guarda en `localStorage` (`dojo_opiniones`) y al enviarlo
   abre un issue de GitHub ya rellenado en el repositorio (`REPO_OPINION` en `js/app.js`).
 - **Cambiar el ritmo de cada nivel:** `NIVELES` en `js/app.js`: por nivel, segundos de
   cambio entre técnicas y entre lados, duración del descanso de agua y cada cuántos minutos
@@ -306,5 +358,9 @@ Esto no sustituye el consejo de un profesional de la salud. — *Oss.* 🎌
 - Código de Dōjō: **GPL-3.0** (ver `LICENSE`), porque incluye meSpeak/eSpeak (GNU GPL).
 - [three.js](https://threejs.org) y `GLTFLoader`: MIT.
 - Tipografías Shippori Mincho y Zen Kaku Gothic New: SIL Open Font License.
-- El repositorio no incluye modelos 3D de terceros. Si añades uno, revisa su licencia
+- Personas, pelo y texturas de piel: [MakeHuman](http://www.makehumancommunity.org) (CC0), generadas con MPFB.
+- Texturas del dojo: [Poly Haven](https://polyhaven.com) (CC0).
+- Voz del sensei: generada con `lfm3-audio` de Liquid AI, sujeta a la LFM Open License v1.0
+  (uso comercial gratuito solo por debajo de 10 millones de dólares de ingresos anuales).
+- Si añades un modelo 3D, revisa su licencia
   (Mixamo, Quaternius y los modelos CC0 son buenas opciones).
